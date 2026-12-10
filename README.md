@@ -61,6 +61,7 @@ Slideshow das fotos de viagem na TV Samsung da sala, a partir de pastas do Googl
 - **Álbuns:** marque um ou vários para misturar.
 
 ## Bom saber
+- **Versões novas do player:** a página na TV se atualiza sozinha em até 15 minutos depois que uma versão nova é publicada no GitHub (a partir da 2.0.3).
 - **Viagem nova:** crie uma subpasta na pasta-mãe e suba as fotos. Ela aparece no menu de álbuns em até meia hora, ou na hora se você recarregar a página.
 - **Privacidade:** o link da TV, aquele com `?s=`, dá acesso às fotos das pastas, então não o publique. Esta página do GitHub não contém o endereço do script.
 - **Nome do lugar:** é consultado no Google Maps na primeira vez que uma região aparece e fica guardado no script. Fotos tiradas a menos de 1 km umas das outras usam o mesmo nome.

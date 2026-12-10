@@ -166,6 +166,7 @@
   var MULTIPLICADOR_MOSAICO = 5;   // cada mosaico fica 5x o tempo por foto
   var TAM_FOTO = 1920, TAM_MOSAICO = 1280;
   var MINUTOS_ATUALIZAR_LISTA = 30;
+  var MINUTOS_VERIFICAR_VERSAO = 15;  // a página se recarrega sozinha quando há versão nova publicada
   var SEGUNDOS_MENU_OCIOSO = 30;
   // ========================================================
 
@@ -204,7 +205,7 @@
     [[0, 0, 4, 9], [4, 0, 4, 4.5], [4, 4.5, 4, 4.5], [8, 0, 4, 4.5], [8, 4.5, 4, 4.5], [12, 0, 4, 9]]
   ];
 
-  var VERSAO = '2.0.2';
+  var VERSAO = '2.0.3';
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   var CHAVE_AJUSTES = 'porta-retrato:ajustes';
 
@@ -301,7 +302,11 @@
       x.timeout = 60000;
       x.onload = function () {
         if (x.status !== 200) return falha(new Error('Erro ' + x.status + ' ao falar com o Drive'));
-        try { ok(JSON.parse(x.responseText)); } catch (e) { falha(new Error('Resposta inesperada do script')); }
+        try { ok(JSON.parse(x.responseText)); } catch (e) {
+          var erro = new Error('Resposta inesperada do script');
+          erro.naoJson = true;
+          falha(erro);
+        }
       };
       x.onerror = x.ontimeout = function () { falha(new Error('Sem conexão com a internet')); };
       x.send();
@@ -316,15 +321,19 @@
   var fonte = {
     albuns: function () {
       if (noAppsScript) return chamarScript('listarAlbuns');
-      return getJson(URL_DO_SCRIPT + '?acao=albuns').then(semErro).then(function (r) {
-        if (!r || !r.albuns) throw new Error('Script sem álbuns (versão 1)');
+      return getJson(URL_DO_SCRIPT + '?acao=albuns&_=' + Date.now()).then(function (r) {
+        if (r && r.erro) throw new Error(r.erro);
+        if (!r || !r.albuns) { var e = new Error('Script na versão 1'); e.versao1 = true; throw e; }
         return r.albuns;
+      }, function (e) {
+        if (e && e.naoJson) e.versao1 = true;
+        throw e;
       });
     },
     lista: function (ids) {
       var csv = ids ? ids.join(',') : '';
       if (noAppsScript) return chamarScript('listarFotos', csv);
-      return getJson(URL_DO_SCRIPT + '?acao=lista' + (csv ? '&albuns=' + encodeURIComponent(csv) : ''))
+      return getJson(URL_DO_SCRIPT + '?acao=lista' + (csv ? '&albuns=' + encodeURIComponent(csv) : '') + '&_=' + Date.now())
         .then(semErro).then(function (r) { return r.fotos; });
     },
     foto: function (id, tam) {
@@ -355,7 +364,10 @@
   // ---------- Álbuns, lista e ordem ----------
   function albunsPedidos() { return cfg.albuns && cfg.albuns.length ? cfg.albuns : null; }
 
+  var erroAlbuns = '', novaTentativaAlbuns = null;
   function carregarAlbuns() {
+    clearTimeout(novaTentativaAlbuns);
+    if (estadoAlbuns !== 'ok') { estadoAlbuns = 'carregando'; desenharMenu(); }
     return fonte.albuns().then(function (lista) {
       albuns = lista || [];
       estadoAlbuns = 'ok';
@@ -364,8 +376,14 @@
         cfg.albuns = sel.length && sel.length < albuns.length ? sel : null;
       }
       desenharMenu();
-    }, function () {
-      if (estadoAlbuns !== 'ok') { albuns = null; estadoAlbuns = 'indisponivel'; desenharMenu(); }
+    }, function (e) {
+      if (window.console) console.warn('Álbuns:', e);
+      if (estadoAlbuns === 'ok') return;  // falha passageira: segue com a lista que já tem
+      albuns = null;
+      estadoAlbuns = e && e.versao1 ? 'v1' : 'erro';
+      erroAlbuns = motivo(e);
+      desenharMenu();
+      novaTentativaAlbuns = setTimeout(carregarAlbuns, 60000);
     });
   }
 
@@ -745,7 +763,8 @@
   function rotuloDoValor(chave) {
     if (chave === 'albuns') {
       if (estadoAlbuns === 'carregando') return 'Carregando…';
-      if (estadoAlbuns !== 'ok') return 'Indisponível';
+      if (estadoAlbuns === 'v1') return 'Indisponível';
+      if (estadoAlbuns === 'erro') return 'Tentar de novo';
       if (!cfg.albuns) return 'Todos (' + albuns.length + ')';
       return cfg.albuns.length + ' de ' + albuns.length;
     }
@@ -760,8 +779,11 @@
       return 'Cada mosaico fica ' + fmtTempo(cfg.tempo * MULTIPLICADOR_MOSAICO) + ' na tela (' +
         MULTIPLICADOR_MOSAICO + '× o tempo por foto)';
     }
-    if (chave === 'albuns' && estadoAlbuns === 'indisponivel') {
-      return 'Atualize o script do Google para a versão 2 para escolher álbuns';
+    if (chave === 'albuns' && estadoAlbuns === 'v1') {
+      return 'O script do Google respondeu como versão 1: publique a versão 2 para escolher álbuns';
+    }
+    if (chave === 'albuns' && estadoAlbuns === 'erro') {
+      return 'Não consegui carregar os álbuns: ' + erroAlbuns + '. Clique para tentar de novo.';
     }
     return '';
   }
@@ -842,6 +864,7 @@
     esconderControles();
     desenharMenu();
     menuEl.className = 'on';
+    if (estadoAlbuns === 'erro') carregarAlbuns();
     lembrarOcioso();
   }
 
@@ -937,6 +960,7 @@
       if (it.fecha) { fecharMenu(); return; }
       if (it.abre) {
         if (estadoAlbuns === 'ok') { menu.tela = 'albuns'; menu.focoAlbum = 0; }
+        else if (estadoAlbuns !== 'carregando') carregarAlbuns();
       } else if (OPCOES[it.chave]) {
         mudarValor(it.chave, 1);
       }
@@ -972,7 +996,10 @@
     var it = itensVisiveis()[i];
     menu.foco = i;
     if (it.fecha) { fecharMenu(); return; }
-    if (it.abre) { if (estadoAlbuns === 'ok') { menu.tela = 'albuns'; menu.focoAlbum = 0; } }
+    if (it.abre) {
+      if (estadoAlbuns === 'ok') { menu.tela = 'albuns'; menu.focoAlbum = 0; }
+      else if (estadoAlbuns !== 'carregando') carregarAlbuns();
+    }
     else if (OPCOES[it.chave]) mudarValor(it.chave, passo);
     desenharMenu();
   });
@@ -1130,9 +1157,34 @@
     });
   }
 
+  // ---------- Atualização automática da página ----------
+  // Lê o próprio endereço de novo e compara o número da versão. Se mudou, recarrega
+  // (só fora do menu, para não atrapalhar quem está mexendo).
+  function verificarVersao() {
+    if (noAppsScript || !/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+    return new Promise(function (ok) {
+      var x = new XMLHttpRequest();
+      x.open('GET', location.pathname + '?versao=' + Date.now());
+      x.timeout = 30000;
+      x.onload = function () {
+        var m = x.status === 200 && /var VERSAO = '([\d.]+)'/.exec(x.responseText);
+        if (m && m[1] !== VERSAO && !menu.aberto) {
+          ok(true);
+          location.reload();
+          return;
+        }
+        ok(false);
+      };
+      x.onerror = x.ontimeout = function () { ok(false); };
+      x.send();
+    });
+  }
+
   // Para testes e diagnóstico no computador.
   window.portaRetrato = {
     modelos: MODELOS,
+    versao: VERSAO,
+    verificarVersao: verificarVersao,
     ajustes: function () { return copiar(cfg); },
     estado: function () {
       var a = atual ? { inicio: atual.inicio, n: atual.n, modo: atual.modo, mosaico: !!atual.mosaico, ids: atual.ids } : null;
@@ -1151,9 +1203,10 @@
     carregarAlbuns();
     iniciar();
     setInterval(function () {
-      carregarAlbuns();
+      if (estadoAlbuns === 'ok') carregarAlbuns();
       atualizarLista().catch(function () {});
     }, MINUTOS_ATUALIZAR_LISTA * 60000);
+    setInterval(verificarVersao, MINUTOS_VERIFICAR_VERSAO * 60000);
   });
 })();
 </script>
