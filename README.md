@@ -51,7 +51,11 @@ Slideshow das fotos de viagem na TV Samsung da sala, a partir de pastas do Googl
 **No computador (e no futuro app instalado na TV)**, o teclado também funciona: ◀ ▶ trocam a foto, Enter pausa, ▲ abre os ajustes e Esc fecha.
 
 ## Ajustes (ficam salvos na TV)
-- **Modo:** uma foto, ou mosaico (de 2 a 6 fotos cobrindo a tela inteira, num layout sorteado). As fotos verticais vão para os espaços verticais. Cada mosaico fica na tela **5 vezes** o tempo por foto.
+- **Modo:**
+  - **Uma foto** por vez.
+  - **Mosaico:** de 2 a 6 fotos cobrindo a tela inteira, num layout sorteado. As fotos verticais vão para os espaços verticais.
+  - **Parede de quadros:** de 3 a 6 fotos inteiras, sem corte, em molduras variadas (preta com passe-partout, carvalho, nogueira, dourada, branca, polaroid com legenda escrita à mão, alumínio e tela), numa parede que muda de cor, com luz de galeria. O arranjo varia entre linha, salão e grade, e nunca mostra menos de 3 fotos (num álbum pequeno, as fotos se repetem).
+  - O mosaico e a parede ficam na tela **5 vezes** o tempo por foto.
 - **Tempo por foto:** de 5 s a 2 min.
 - **Duração da transição:** de 0,5 s a 3 s.
 - **Efeito:** dissolver, deslizar ou zoom lento.

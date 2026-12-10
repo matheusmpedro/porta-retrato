@@ -34,6 +34,78 @@
   .peca { position: absolute; overflow: hidden; background: #111; }
   .peca img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 
+  /* Parede de quadros */
+  .parede { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+  .parede .textura, .parede .luzgeral { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .parede .textura { opacity: 0.07; background-repeat: repeat; }
+  .parede .luzgeral {
+    background: radial-gradient(ellipse at 50% -15%, rgba(255, 252, 240, 0.30), rgba(255, 252, 240, 0) 62%),
+                radial-gradient(ellipse at 50% 125%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 60%);
+  }
+  .parede .rodape-parede {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 4.6vh;
+    background: linear-gradient(#f4f2ed, #dcd8cf); box-shadow: 0 -0.25vh 0.7vh rgba(0, 0, 0, 0.18);
+  }
+  .parede .luz {
+    position: absolute;
+    background: radial-gradient(ellipse closest-side, rgba(255, 248, 228, 0.30), rgba(255, 248, 228, 0.12) 55%, rgba(255, 248, 228, 0));
+  }
+  .quadro { position: absolute; box-sizing: border-box; }
+  .quadro .passe { box-sizing: border-box; width: 100%; height: 100%; }
+  .quadro img { display: block; }
+  .q-preta {
+    background: #161616;
+    box-shadow: inset 0 0 0 0.15vh rgba(255, 255, 255, 0.10), 0 1.6vh 3.2vh rgba(0, 0, 0, 0.38), 0 0.3vh 0.7vh rgba(0, 0, 0, 0.28);
+  }
+  .q-preta .passe { background: #f3efe6; box-shadow: inset 0 0.25vh 0.5vh rgba(0, 0, 0, 0.18); }
+  .q-preta img, .q-nogueira img, .q-branca img, .q-aluminio img {
+    box-shadow: 0 0 0 0.25vh #fffdf6, 0 0 0 0.35vh rgba(0, 0, 0, 0.10);
+  }
+  .q-carvalho {
+    background: repeating-linear-gradient(90deg, rgba(110, 60, 20, 0.10) 0, rgba(110, 60, 20, 0.10) 0.25vh,
+                rgba(255, 255, 255, 0.07) 0.25vh, rgba(255, 255, 255, 0.07) 0.6vh, rgba(110, 60, 20, 0.04) 0.6vh, rgba(110, 60, 20, 0.04) 1vh),
+                linear-gradient(180deg, #d4a776, #b5855a);
+    box-shadow: inset 0 0 0 0.15vh rgba(255, 255, 255, 0.28), inset 0 0 0.8vh rgba(70, 35, 10, 0.45),
+                0 1.6vh 3.2vh rgba(0, 0, 0, 0.38), 0 0.3vh 0.7vh rgba(0, 0, 0, 0.28);
+  }
+  .q-nogueira {
+    background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0, rgba(0, 0, 0, 0.14) 0.3vh,
+                rgba(255, 255, 255, 0.04) 0.3vh, rgba(255, 255, 255, 0.04) 0.7vh),
+                linear-gradient(180deg, #5c3a27, #382215);
+    box-shadow: inset 0 0 0 0.15vh rgba(255, 255, 255, 0.12), inset 0 0 0.8vh rgba(0, 0, 0, 0.5),
+                0 1.6vh 3.2vh rgba(0, 0, 0, 0.4), 0 0.3vh 0.7vh rgba(0, 0, 0, 0.3);
+  }
+  .q-nogueira .passe { background: #f4efe4; box-shadow: inset 0 0.25vh 0.5vh rgba(0, 0, 0, 0.2); }
+  .q-dourada {
+    background: linear-gradient(135deg, #7a5c1e 0%, #e9c96b 18%, #a07a2c 36%, #f2da8c 52%, #9a7428 70%, #d8b354 86%, #7a5c1e 100%);
+    box-shadow: inset 0 0 0 0.25vh #5e4515, inset 0 0 0 0.5vh #e8c96f, inset 0 0 0 0.75vh #8a6824,
+                inset 0 0 0 1vh #d4b057, inset 0 0 1.6vh rgba(60, 40, 5, 0.55),
+                0 1.8vh 3.4vh rgba(0, 0, 0, 0.42), 0 0.3vh 0.7vh rgba(0, 0, 0, 0.3);
+  }
+  .q-dourada .passe { background: #2a2016; }
+  .q-branca {
+    background: #fafafa;
+    box-shadow: inset 0 0 0 0.12vh rgba(0, 0, 0, 0.08), 0 1.4vh 3vh rgba(0, 0, 0, 0.32), 0 0.3vh 0.6vh rgba(0, 0, 0, 0.22);
+  }
+  .q-branca .passe { background: #ffffff; box-shadow: inset 0 0.2vh 0.45vh rgba(0, 0, 0, 0.14); }
+  .q-aluminio {
+    background: linear-gradient(180deg, #e6e9ec, #a5abb1 50%, #d3d7db);
+    box-shadow: inset 0 0 0 0.1vh rgba(255, 255, 255, 0.6), 0 1.4vh 3vh rgba(0, 0, 0, 0.34), 0 0.3vh 0.6vh rgba(0, 0, 0, 0.24);
+  }
+  .q-aluminio .passe { background: #eeece7; box-shadow: inset 0 0.2vh 0.45vh rgba(0, 0, 0, 0.15); }
+  .q-polaroid { background: #fbfaf6; box-shadow: 0 1.3vh 2.6vh rgba(0, 0, 0, 0.36), 0 0.2vh 0.5vh rgba(0, 0, 0, 0.2); }
+  .q-polaroid img { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }
+  .q-tela { box-shadow: 0.55vh 0.55vh 0 rgba(0, 0, 0, 0.22), 0 2vh 4vh rgba(0, 0, 0, 0.42); }
+  .q-escrito {
+    position: absolute; left: 0; right: 0; bottom: 0; text-align: center; overflow: hidden; white-space: nowrap;
+    color: #3a3a3a; font-family: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
+  }
+  .placa {
+    position: absolute; left: 4.5vw; bottom: 7vh; max-width: 70vw;
+    background: #f8f6f0; color: #2b2b2b; padding: 0.9vh 1.3vw; border-radius: 0.3vh;
+    font-size: 2.1vh; letter-spacing: 0.02em; box-shadow: 0 0.4vh 1.2vh rgba(0, 0, 0, 0.28);
+  }
+
   /* Legenda */
   .degrade {
     position: absolute; left: 0; right: 0; bottom: 0; height: 26%;
@@ -154,7 +226,7 @@
 
   // Ajustes iniciais. Depois valem os escolhidos no menu (ficam salvos na TV).
   var PADRAO = {
-    modo: 'foto',              // 'foto' ou 'mosaico'
+    modo: 'foto',              // 'foto', 'mosaico' ou 'parede'
     tempo: 10,                 // segundos por foto
     transicao: 1.2,            // segundos da transição
     efeito: 'dissolver',       // 'dissolver', 'deslizar' ou 'zoom'
@@ -163,15 +235,15 @@
     legenda: 'local',          // 'local', 'data' ou 'nenhuma'
     albuns: null               // null = todos; ou lista de IDs
   };
-  var MULTIPLICADOR_MOSAICO = 5;   // cada mosaico fica 5x o tempo por foto
-  var TAM_FOTO = 1920, TAM_MOSAICO = 1280;
+  var MULTIPLICADOR_MOSAICO = 5;   // cada mosaico (e cada parede de quadros) fica 5x o tempo por foto
+  var TAM_FOTO = 1920, TAM_MOSAICO = 1280, TAM_PAREDE = 960;
   var MINUTOS_ATUALIZAR_LISTA = 30;
   var MINUTOS_VERIFICAR_VERSAO = 15;  // a página se recarrega sozinha quando há versão nova publicada
   var SEGUNDOS_MENU_OCIOSO = 30;
   // ========================================================
 
   var OPCOES = {
-    modo: [['foto', 'Uma foto'], ['mosaico', 'Mosaico']],
+    modo: [['foto', 'Uma foto'], ['mosaico', 'Mosaico'], ['parede', 'Parede de quadros']],
     tempo: [5, 8, 10, 15, 20, 30, 45, 60, 90, 120].map(function (s) { return [s, fmtTempo(s)]; }),
     transicao: [0.5, 1, 1.2, 2, 3].map(function (s) { return [s, fmtNumero(s) + ' s']; }),
     efeito: [['dissolver', 'Dissolver'], ['deslizar', 'Deslizar'], ['zoom', 'Zoom lento']],
@@ -205,7 +277,20 @@
     [[0, 0, 4, 9], [4, 0, 4, 4.5], [4, 4.5, 4, 4.5], [8, 0, 4, 4.5], [8, 4.5, 4, 4.5], [12, 0, 4, 9]]
   ];
 
-  var VERSAO = '2.0.3';
+  var VERSAO = '2.1.0';
+  // Molduras da parede de quadros. Espessuras em fração do lado menor da foto:
+  // b = moldura, m = passe-partout, rodape = faixa de baixo (polaroid), giro = inclinação máxima (graus).
+  var ESTILOS_QUADRO = [
+    { nome: 'preta', b: 0.035, m: 0.14 },
+    { nome: 'carvalho', b: 0.075, m: 0 },
+    { nome: 'nogueira', b: 0.06, m: 0.10 },
+    { nome: 'dourada', b: 0.10, m: 0.015 },
+    { nome: 'branca', b: 0.03, m: 0.13 },
+    { nome: 'polaroid', b: 0.055, m: 0, rodape: 0.22, giro: 3.5 },
+    { nome: 'aluminio', b: 0.022, m: 0.11 },
+    { nome: 'tela', b: 0, m: 0 }
+  ];
+  var CORES_PAREDE = ['#e8e2d6', '#a7b39f', '#9eb0be', '#b98169', '#3b3e42', '#2b3a4a', '#d8bbb0', '#c6a766', '#eeebe5', '#7d8f7a'];
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   var CHAVE_AJUSTES = 'porta-retrato:ajustes';
 
@@ -457,17 +542,25 @@
     return r < 0.2 ? 3 : r < 0.5 ? 4 : r < 0.8 ? 5 : 6;
   }
 
+  function sortearTamanhoParede() {
+    var r = Math.random();
+    return r < 0.3 ? 3 : r < 0.65 ? 4 : r < 0.9 ? 5 : 6;
+  }
+
   function planejar(inicio) {
     var total = ordem.length;
-    var n = cfg.modo === 'mosaico' && total > 1 ? Math.min(sortearTamanho(), total) : 1;
+    var n = 1;
+    if (cfg.modo === 'mosaico' && total > 1) n = Math.min(sortearTamanho(), total);
+    if (cfg.modo === 'parede') n = Math.min(sortearTamanhoParede(), total);
     var ids = [];
     for (var i = 0; i < n; i++) ids.push(fotos[ordem[(inicio + i) % total]].id);
+    if (cfg.modo === 'parede') while (ids.length < 3) ids.push(ids[ids.length % n]);  // álbum pequeno: repete
     return { inicio: inicio, n: n, modo: cfg.modo, ids: ids };
   }
 
   function carregarPlano(plano) {
     if (!plano.carga) {
-      var tam = plano.modo === 'mosaico' ? TAM_MOSAICO : TAM_FOTO;
+      var tam = plano.modo === 'mosaico' ? TAM_MOSAICO : plano.modo === 'parede' ? TAM_PAREDE : TAM_FOTO;
       plano.carga = Promise.all(plano.ids.map(function (id) {
         return carregar(id, tam).then(null, function (e) { plano.erro = e; return null; });
       }));
@@ -476,7 +569,7 @@
   }
 
   function duracao(plano) {
-    return cfg.tempo * (plano && plano.mosaico ? MULTIPLICADOR_MOSAICO : 1);
+    return cfg.tempo * (plano && (plano.mosaico || plano.parede) ? MULTIPLICADOR_MOSAICO : 1);
   }
 
   // ---------- Montar a tela ----------
@@ -497,7 +590,12 @@
     return esperarImagens(itens).then(function (validas) {
       if (!validas.length) throw new Error('Arquivo de imagem inválido');
       var camada = div('camada');
+      plano.parede = plano.modo === 'parede';
       plano.mosaico = plano.modo === 'mosaico' && validas.length > 1;
+      if (plano.parede) {
+        montarParede(camada, validas);
+        return camada;
+      }
       if (plano.mosaico) montarMosaico(camada, validas);
       else montarFoto(camada, validas[0]);
       montarLegenda(camada, validas.map(function (v) { return v.item; }), plano.mosaico);
@@ -559,7 +657,18 @@
   }
 
   function montarLegenda(camada, itens, mosaico) {
-    if (cfg.legenda === 'nenhuma') return;
+    var texto = textoLegenda(itens, mosaico);
+    if (!texto) return;
+    camada.appendChild(div('degrade'));
+    var l = div('legenda');
+    l.textContent = texto;
+    camada.appendChild(l);
+  }
+
+  // "Milão · 4 nov 2026" (uma foto) ou "Milão · Veneza · 3–5 nov 2026" (várias).
+  function textoLegenda(itens, varias) {
+    if (cfg.legenda === 'nenhuma') return '';
+    var mosaico = varias;
     var partes = [];
     if (cfg.legenda === 'local') {
       itens.forEach(function (it) { if (it.local && partes.indexOf(it.local) < 0) partes.push(it.local); });
@@ -569,11 +678,193 @@
       .sort(function (x, y) { return x.t - y.t; });
     var quando = mosaico ? fmtFaixa(datas[0], datas[datas.length - 1]) : fmtData(datas[0]);
     if (quando) partes.push(quando);
-    if (!partes.length) return;
-    camada.appendChild(div('degrade'));
-    var l = div('legenda');
-    l.textContent = partes.join('  ·  ');
-    camada.appendChild(l);
+    return partes.join('  ·  ');
+  }
+
+  // ---------- Parede de quadros ----------
+  var ultimaCorParede = -1, texturaParede = null, fonteCarregada = false;
+
+  function embaralhada(lista) { var c = lista.slice(); embaralhar(c); return c; }
+
+  function texturaDaParede() {
+    if (texturaParede === null) {
+      try {
+        var c = novoCanvas(96, 96), g = c.getContext('2d'), d = g.createImageData(96, 96);
+        for (var i = 0; i < d.data.length; i += 4) {
+          var v = 100 + Math.random() * 110;
+          d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255;
+        }
+        g.putImageData(d, 0, 0);
+        texturaParede = c.toDataURL('image/png');
+      } catch (e) { texturaParede = ''; }
+    }
+    return texturaParede;
+  }
+
+  function carregarFonteManuscrita() {
+    if (fonteCarregada) return;
+    fonteCarregada = true;
+    try {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap';
+      document.head.appendChild(l);
+    } catch (e) {}
+  }
+
+  // Medidas de um quadro (foto + passe-partout + moldura) para a foto com altura h.
+  // Tudo é proporcional a h, então dá para calcular em unidades abstratas e ampliar depois.
+  function medidas(it, h) {
+    var w = h * it.a, lado = Math.min(w, h), e = it.estilo;
+    var b = e.b * lado, m = e.m * lado, rod = (e.rodape || 0) * lado;
+    return { w: w, h: h, b: b, m: m, rod: rod, ow: w + 2 * (b + m), oh: h + 2 * (b + m) + rod };
+  }
+  function comAlturaExterna(it, oh) { return medidas(it, oh / medidas(it, 1).oh); }
+
+  // Arranjos. Cada um devolve [{it, d, x, y}] com (x, y) = canto do quadro, em unidades abstratas.
+  function arranjoLinha(its) {  // quadros lado a lado, centros na mesma linha
+    var meio = Math.floor(its.length / 2), x = 0, res = [];
+    its.forEach(function (it, i) {
+      var d = comAlturaExterna(it, i === meio ? 1 : 0.62 + Math.random() * 0.23);
+      res.push({ it: it, d: d, x: x, y: -d.oh / 2 });
+      x += d.ow + 0.14;
+    });
+    return res;
+  }
+
+  function arranjoSalao(its) {  // um grande no meio, menores empilhados dos lados
+    var gap = 0.12, centro = its[0], resto = its.slice(1), esq, dir;
+    if (resto.length === 2) { esq = [resto[0]]; dir = [resto[1]]; }
+    else if (resto.length === 3) {
+      if (Math.random() < 0.5) { esq = resto.slice(0, 2); dir = [resto[2]]; } else { esq = [resto[0]]; dir = resto.slice(1); }
+    } else { esq = resto.slice(0, 2); dir = resto.slice(2, 4); }
+    var dc = comAlturaExterna(centro, 1);
+    var res = [{ it: centro, d: dc, x: -dc.ow / 2, y: -dc.oh / 2 }];
+    [[esq, -1], [dir, 1]].forEach(function (par) {
+      var lista = par[0], lado = par[1];
+      var alvo = lista.length === 2 ? (dc.oh - gap) / 2 : dc.oh * (0.58 + Math.random() * 0.17);
+      var ds = lista.map(function (it) { return comAlturaExterna(it, alvo); });
+      var larg = Math.max.apply(null, ds.map(function (d) { return d.ow; }));
+      var cx = lado < 0 ? -dc.ow / 2 - gap - larg / 2 : dc.ow / 2 + gap + larg / 2;
+      var total = ds.reduce(function (t, d) { return t + d.oh; }, 0) + gap * (ds.length - 1);
+      var y = -total / 2;
+      ds.forEach(function (d, i) { res.push({ it: lista[i], d: d, x: cx - d.ow / 2, y: y }); y += d.oh + gap; });
+    });
+    return res;
+  }
+
+  function arranjoGrade(its) {  // duas fileiras, cada uma centralizada
+    var porLinha = Math.ceil(its.length / 2), gap = 0.12, res = [], y = 0;
+    [its.slice(0, porLinha), its.slice(porLinha)].forEach(function (lin) {
+      var ds = lin.map(function (it) { return comAlturaExterna(it, 1); });
+      var larg = ds.reduce(function (t, d) { return t + d.ow; }, 0) + gap * (ds.length - 1);
+      var x = -larg / 2;
+      ds.forEach(function (d, i) { res.push({ it: lin[i], d: d, x: x, y: y + (1 - d.oh) / 2 }); x += d.ow + gap; });
+      y += 1 + gap;
+    });
+    return res;
+  }
+
+  // Escala e posição para caber na área livre da tela, sem quadro maior que ~64% da altura.
+  function encaixar(res, W, H, margem) {
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, maior = 0;
+    res.forEach(function (r) {
+      x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y);
+      x1 = Math.max(x1, r.x + r.d.ow); y1 = Math.max(y1, r.y + r.d.oh);
+      maior = Math.max(maior, r.d.oh);
+    });
+    var aw = W * (1 - margem.esq - margem.dir), ah = H * (1 - margem.topo - margem.base);
+    var cabe = Math.min(aw / (x1 - x0), ah / (y1 - y0));
+    var s = Math.min(cabe, 0.64 * H / maior);
+    return {
+      cabe: cabe, s: s,
+      ox: W * margem.esq + (aw - (x1 - x0) * s) / 2 - x0 * s,
+      oy: H * margem.topo + (ah - (y1 - y0) * s) / 2 - y0 * s
+    };
+  }
+
+  function montarParede(camada, validas) {
+    carregarFonteManuscrita();
+    var W = window.innerWidth, H = window.innerHeight;
+    // nunca menos de 3 quadros
+    var lista = validas.slice();
+    for (var i = 0; lista.length < 3; i++) {
+      var v = validas[i % validas.length];
+      lista.push({ item: v.item, img: v.img.cloneNode(), aspecto: v.aspecto });
+    }
+    var estilos = embaralhada(ESTILOS_QUADRO);
+    var its = lista.map(function (v, i) { return { v: v, a: v.aspecto, estilo: estilos[i % estilos.length] }; });
+
+    var opcoes = [];
+    if (its.length <= 5) opcoes.push(arranjoLinha, arranjoSalao);
+    if (its.length >= 4) opcoes.push(arranjoGrade);
+    var margem = { esq: 0.06, dir: 0.06, topo: 0.08, base: cfg.legenda === 'nenhuma' ? 0.10 : 0.16 };
+    var candidatos = opcoes.map(function (f) {
+      var res = f(its);
+      return { res: res, e: encaixar(res, W, H, margem) };
+    });
+    var melhor = Math.max.apply(null, candidatos.map(function (c) { return c.e.cabe; }));
+    var bons = candidatos.filter(function (c) { return c.e.cabe >= melhor * 0.75; });
+    var esc = bons[Math.floor(Math.random() * bons.length)];
+    var s = esc.e.s, ox = esc.e.ox, oy = esc.e.oy;
+
+    var cor;
+    do { cor = Math.floor(Math.random() * CORES_PAREDE.length); } while (cor === ultimaCorParede && CORES_PAREDE.length > 1);
+    ultimaCorParede = cor;
+    var parede = div('parede');
+    parede.style.backgroundColor = CORES_PAREDE[cor];
+    var tx = div('textura');
+    if (texturaDaParede()) tx.style.backgroundImage = 'url(' + texturaDaParede() + ')';
+    parede.appendChild(tx);
+    parede.appendChild(div('luzgeral'));
+
+    var quadros = [];
+    esc.res.forEach(function (r) {
+      var d = r.d, e = r.it.estilo;
+      var x = ox + r.x * s, y = oy + r.y * s, ow = d.ow * s, oh = d.oh * s;
+      var luz = div('luz');  // foco de luz de galeria acima de cada quadro
+      // elipse que some antes das bordas da caixa (sem faixas retas), centrada no alto do quadro
+      luz.style.left = (x - ow * 0.4) + 'px'; luz.style.width = (ow * 1.8) + 'px';
+      luz.style.top = (y - oh * 0.45) + 'px'; luz.style.height = (oh * 1.2) + 'px';
+      parede.appendChild(luz);
+
+      var q = div('quadro q-' + e.nome);
+      q.style.left = x + 'px'; q.style.top = y + 'px';
+      q.style.width = ow + 'px'; q.style.height = oh + 'px';
+      q.style.padding = (d.b * s) + 'px';
+      if (d.rod) q.style.paddingBottom = ((d.b + d.rod) * s) + 'px';
+      var giro = (Math.random() * 2 - 1) * (e.giro || 0.5);
+      q.style.transform = 'rotate(' + giro.toFixed(2) + 'deg)';
+      var passe = div('passe');
+      passe.style.padding = (d.m * s) + 'px';
+      var img = r.it.v.img;
+      img.className = '';
+      img.style.width = (d.w * s) + 'px';
+      img.style.height = (d.h * s) + 'px';
+      passe.appendChild(img);
+      q.appendChild(passe);
+      if (d.rod && cfg.legenda !== 'nenhuma') {  // polaroid: legenda escrita à mão
+        var txt = textoLegenda([r.it.v.item], false);
+        if (txt) {
+          var w = div('q-escrito');
+          w.textContent = txt.replace(/  ·  /g, ' · ');
+          w.style.height = ((d.b + d.rod) * s) + 'px';
+          w.style.lineHeight = ((d.b + d.rod) * s) + 'px';
+          w.style.fontSize = Math.max(12, d.rod * s * 0.42) + 'px';
+          q.appendChild(w);
+        }
+      }
+      quadros.push(q);
+    });
+    quadros.forEach(function (q) { parede.appendChild(q); });
+    parede.appendChild(div('rodape-parede'));
+
+    var texto = textoLegenda(lista.map(function (v) { return v.item; }), true);
+    if (texto) { var placa = div('placa'); placa.textContent = texto; parede.appendChild(placa); }
+
+    camada.appendChild(parede);
+    parede.zoomSuave = true;
+    camada.imagens = [parede];  // no efeito "zoom lento", a câmera se aproxima da parede inteira
   }
 
   // Fundo desfocado: a própria foto reduzida a poucos pixels e ampliada de novo.
@@ -609,8 +900,9 @@
   function prepararZoom(camada) {
     if (cfg.efeito !== 'zoom') return;
     camada.imagens.forEach(function (img) {
-      var dx = ((Math.random() * 2 - 1) * 2.5).toFixed(2), dy = ((Math.random() * 2 - 1) * 2.5).toFixed(2);
-      var perto = 'scale(1.12) translate(' + dx + '%,' + dy + '%)', longe = 'scale(1) translate(0,0)';
+      var amp = img.zoomSuave ? 0.8 : 2.5, escala = img.zoomSuave ? 1.04 : 1.12;
+      var dx = ((Math.random() * 2 - 1) * amp).toFixed(2), dy = ((Math.random() * 2 - 1) * amp).toFixed(2);
+      var perto = 'scale(' + escala + ') translate(' + dx + '%,' + dy + '%)', longe = 'scale(1) translate(0,0)';
       var aproximar = Math.random() < 0.5;
       img.style.willChange = 'transform';
       img.style.transition = 'none';
@@ -775,9 +1067,9 @@
   }
 
   function notaDoItem(chave) {
-    if (chave === 'modo' && cfg.modo === 'mosaico') {
-      return 'Cada mosaico fica ' + fmtTempo(cfg.tempo * MULTIPLICADOR_MOSAICO) + ' na tela (' +
-        MULTIPLICADOR_MOSAICO + '× o tempo por foto)';
+    if (chave === 'modo' && (cfg.modo === 'mosaico' || cfg.modo === 'parede')) {
+      return 'Cada ' + (cfg.modo === 'mosaico' ? 'mosaico' : 'parede') + ' fica ' +
+        fmtTempo(cfg.tempo * MULTIPLICADOR_MOSAICO) + ' na tela (' + MULTIPLICADOR_MOSAICO + '× o tempo por foto)';
     }
     if (chave === 'albuns' && estadoAlbuns === 'v1') {
       return 'O script do Google respondeu como versão 1: publique a versão 2 para escolher álbuns';
