@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porta-retrato</title>
+<!--
+  Porta-retrato TV — player (V1)
+  Funciona em dois lugares, sem mudar nada:
+   1) Servido pelo Google Apps Script (teste no navegador da TV).
+   2) Empacotado como app da TV Samsung (Tizen). Aí basta preencher URL_DO_SCRIPT abaixo.
+  Escrito para rodar no navegador de TVs Samsung desde 2017 (Chromium 47+).
+-->
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #000; color: #fff; cursor: none;
+    -webkit-user-select: none; user-select: none;
+    font-family: "SamsungOne", "Samsung One", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  #palco { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; }
+  .camada {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0; transition: opacity 1.2s ease-in-out; will-change: opacity;
+  }
+  .camada.visivel { opacity: 1; }
+  .fundo, .veu, .foto { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .fundo { transform: scale(1.08); }
+  .veu { background: rgba(0, 0, 0, 0.5); }
+  .foto { object-fit: contain; }
+
+  .mensagem {
+    position: fixed; z-index: 5;
+    background: rgba(12, 12, 12, 0.66); color: rgba(255, 255, 255, 0.92);
+    border-radius: 2.2vh; padding: 1.4vh 2.4vh;
+    font-size: 2.4vh; line-height: 1.4; letter-spacing: 0.01em;
+    opacity: 0; transition: opacity 0.5s ease;
+  }
+  .mensagem.on { opacity: 1; }
+  #aviso {
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    max-width: 70vw; text-align: center; white-space: pre-line;
+    background: transparent; font-size: 2.8vh; color: rgba(255, 255, 255, 0.8);
+  }
+  #selo { right: 5vw; bottom: 6vh; }
+  #dica { left: 50%; bottom: 6vh; transform: translateX(-50%); white-space: nowrap; }
+  .tecla {
+    display: inline-block; min-width: 2.2em; text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 0.5em;
+    padding: 0 0.4em; margin: 0 0.15em;
+  }
+</style>
+</head>
+<body>
+  <div id="palco">
+    <div class="camada" id="c0"><canvas class="fundo"></canvas><div class="veu"></div><img class="foto" alt=""></div>
+    <div class="camada" id="c1"><canvas class="fundo"></canvas><div class="veu"></div><img class="foto" alt=""></div>
+  </div>
+  <div id="aviso" class="mensagem"></div>
+  <div id="selo" class="mensagem"></div>
+  <div id="dica" class="mensagem">
+    <span class="tecla">◀</span><span class="tecla">▶</span> trocar foto &nbsp;·&nbsp; <span class="tecla">OK</span> pausar
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ===================== CONFIGURAÇÃO =====================
+  // URL do app da Web do Apps Script. Só é usada quando o player roda FORA
+  // do Apps Script (página no GitHub ou app instalado na TV).
+  // Ex.: 'https://script.google.com/macros/s/AKfy.../exec'
+  // Se ficar vazia, o player lê o ID da implantação do próprio link: ...index.html?s=AKfy...
+  var URL_DO_SCRIPT = '';
+
+  // Valores padrão. Podem ser trocados pela URL: ...?intervalo=15&aleatorio=1
+  var cfg = {
+    intervalo: 10,     // segundos que cada foto fica na tela
+    aleatorio: false   // true = ordem embaralhada; false = ordem dos nomes dos arquivos
+  };
+  var MINUTOS_ATUALIZAR_LISTA = 30;
+  // ========================================================
+
+  var $ = function (id) { return document.getElementById(id); };
+  var camadas = [$('c0'), $('c1')];
+  var aviso = $('aviso'), selo = $('selo'), dica = $('dica');
+
+  var fotos = [];          // [{id, nome}] na ordem da pasta
+  var ordem = [];          // índices de "fotos" na ordem de exibição
+  var pos = -1;            // posição atual em "ordem"
+  var ativa = 0;           // camada visível (0 ou 1)
+  var mostrando = null;    // id da foto na tela
+  var pausado = false;
+  var timer = null;
+  var vez = 0;             // descarta respostas que chegaram atrasadas
+  var falhasSeguidas = 0;
+  var cache = {};          // id -> Promise(dataURL)
+
+  // ---------- De onde vêm as fotos ----------
+  var noAppsScript = !!(window.google && google.script && google.script.run);
+
+  function chamarScript(funcao, arg) {
+    return new Promise(function (ok, falha) {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(falha);
+      if (arg === undefined) r[funcao](); else r[funcao](arg);
+    });
+  }
+
+  function getJson(url) {
+    return new Promise(function (ok, falha) {
+      var x = new XMLHttpRequest();
+      x.open('GET', url);
+      x.timeout = 60000;
+      x.onload = function () {
+        if (x.status !== 200) return falha(new Error('Erro ' + x.status + ' ao falar com o Drive'));
+        try { ok(JSON.parse(x.responseText)); } catch (e) { falha(e); }
+      };
+      x.onerror = x.ontimeout = function () { falha(new Error('Sem conexão com a internet')); };
+      x.send();
+    });
+  }
+
+  function semErro(r) {
+    if (r && r.erro) throw new Error(r.erro);
+    return r;
+  }
+
+  var fonte = {
+    lista: function () {
+      if (noAppsScript) return chamarScript('listarFotos');
+      return getJson(URL_DO_SCRIPT + '?acao=lista').then(semErro).then(function (r) { return r.fotos; });
+    },
+    foto: function (id) {
+      if (noAppsScript) return chamarScript('obterFoto', id);
+      return getJson(URL_DO_SCRIPT + '?acao=foto&id=' + encodeURIComponent(id)).then(semErro);
+    },
+    parametros: function () {
+      if (noAppsScript && google.script.url) {
+        return new Promise(function (ok) {
+          google.script.url.getLocation(function (l) { ok((l && l.parameter) || {}); });
+        });
+      }
+      return Promise.resolve(lerQuery(location.search));
+    }
+  };
+
+  function lerQuery(q) {
+    var p = {};
+    (q || '').replace(/^\?/, '').split('&').forEach(function (par) {
+      if (!par) return;
+      var i = par.indexOf('=');
+      var k = decodeURIComponent(i < 0 ? par : par.slice(0, i));
+      p[k] = i < 0 ? '' : decodeURIComponent(par.slice(i + 1).replace(/\+/g, ' '));
+    });
+    return p;
+  }
+
+  function aplicarParametros(p) {
+    var s = parseFloat(p.intervalo);
+    if (s >= 3 && s <= 3600) cfg.intervalo = s;
+    if (p.aleatorio !== undefined) cfg.aleatorio = /^(1|sim|s|true)$/i.test(p.aleatorio);
+    if (!URL_DO_SCRIPT && p.s) {
+      if (/^[\w-]{20,}$/.test(p.s)) URL_DO_SCRIPT = 'https://script.google.com/macros/s/' + p.s + '/exec';
+      else if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(p.s)) URL_DO_SCRIPT = p.s;
+    }
+  }
+
+  // ---------- Lista e ordem ----------
+  function montarOrdem() {
+    ordem = fotos.map(function (_, i) { return i; });
+    if (cfg.aleatorio) embaralhar();
+  }
+
+  function embaralhar() {
+    for (var i = ordem.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = ordem[i]; ordem[i] = ordem[j]; ordem[j] = t;
+    }
+  }
+
+  function assinatura(lista) {
+    return lista.map(function (f) { return f.id; }).join(',');
+  }
+
+  function posicaoDe(id) {
+    for (var i = 0; i < ordem.length; i++) if (fotos[ordem[i]].id === id) return i;
+    return -1;
+  }
+
+  function atualizarLista() {
+    return fonte.lista().then(function (lista) {
+      lista = lista || [];
+      if (!lista.length && fotos.length) return;            // pasta esvaziada: segue com o que já tem
+      if (assinatura(lista) === assinatura(fotos)) return;  // nada mudou
+      fotos = lista;
+      montarOrdem();
+      pos = mostrando ? posicaoDe(mostrando) : -1;
+    });
+  }
+
+  // ---------- Carregar e mostrar ----------
+  function carregar(id) {
+    if (!cache[id]) {
+      var p = fonte.foto(id).then(function (f) {
+        return 'data:' + (f.tipo || 'image/jpeg') + ';base64,' + f.dados;
+      });
+      cache[id] = p;
+      p.catch(function () { if (cache[id] === p) delete cache[id]; });
+    }
+    return cache[id];
+  }
+
+  function manterNoCache(ids) {
+    Object.keys(cache).forEach(function (id) { if (ids.indexOf(id) === -1) delete cache[id]; });
+  }
+
+  // Fundo desfocado: a própria foto reduzida a poucos pixels e ampliada de novo.
+  // Leve para o processador da TV (não usa filtro de desfoque do navegador).
+  function novoCanvas(w, h) {
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return c;
+  }
+
+  function pintarFundo(destino, img) {
+    var w = 24, h = Math.max(1, Math.round(w * window.innerHeight / window.innerWidth));
+    var iw = img.naturalWidth, ih = img.naturalHeight;
+    var esc = Math.max(w / iw, h / ih);
+    var sw = w / esc, sh = h / esc, sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+    // 1) reduz pela metade em etapas até poucos pixels (sem serrilhado)
+    var atual = img, cw = sw, ch = sh, primeira = true;
+    while (cw / 2 > w) {
+      var r = novoCanvas(Math.round(cw / 2), Math.max(1, Math.round(ch / 2)));
+      r.getContext('2d').drawImage(atual, primeira ? sx : 0, primeira ? sy : 0,
+        primeira ? sw : cw, primeira ? sh : ch, 0, 0, r.width, r.height);
+      atual = r; cw = r.width; ch = r.height; primeira = false;
+    }
+    var pequeno = novoCanvas(w, h);
+    pequeno.getContext('2d').drawImage(atual, primeira ? sx : 0, primeira ? sy : 0,
+      primeira ? sw : cw, primeira ? sh : ch, 0, 0, w, h);
+    // 2) amplia de 2 em 2 vezes: cada etapa suaviza mais, parece um desfoque
+    atual = pequeno;
+    for (var i = 0; i < 4; i++) {
+      var a = novoCanvas(atual.width * 2, atual.height * 2);
+      a.getContext('2d').drawImage(atual, 0, 0, a.width, a.height);
+      atual = a;
+    }
+    destino.width = atual.width; destino.height = atual.height;
+    destino.getContext('2d').drawImage(atual, 0, 0);
+  }
+
+  function trocarPara(url) {
+    return new Promise(function (ok, falha) {
+      var proxima = 1 - ativa;
+      var camada = camadas[proxima];
+      var img = camada.querySelector('.foto');
+      img.onload = function () {
+        img.onload = img.onerror = null;
+        try { pintarFundo(camada.querySelector('.fundo'), img); } catch (e) { /* sem fundo, segue */ }
+        camada.className = 'camada visivel';
+        camadas[ativa].className = 'camada';
+        ativa = proxima;
+        ok();
+      };
+      img.onerror = function () {
+        img.onload = img.onerror = null;
+        falha(new Error('Arquivo de imagem inválido'));
+      };
+      img.src = url;
+    });
+  }
+
+  function exibir(passo) {
+    if (!ordem.length) return;
+    clearTimeout(timer);
+    var minhaVez = ++vez;
+    var novaPos = (pos + passo + ordem.length) % ordem.length;
+    if (passo > 0 && novaPos === 0 && cfg.aleatorio && mostrando) embaralhar();  // nova volta, nova ordem
+    pos = novaPos;
+    var foto = fotos[ordem[pos]];
+
+    carregar(foto.id).then(function (url) {
+      if (minhaVez !== vez) return;
+      return trocarPara(url).then(function () {
+        if (minhaVez !== vez) return;
+        mostrando = foto.id;
+        falhasSeguidas = 0;
+        esconder(aviso);
+        if (!pausado) esconder(selo);
+        agendar();
+        preCarregar();
+      });
+    }).catch(function (erro) {
+      if (minhaVez !== vez) return;
+      if (window.console) console.warn('Não carregou', foto.nome, erro);
+      falhasSeguidas++;
+      if (falhasSeguidas >= Math.min(ordem.length, 5)) {
+        falhasSeguidas = 0;
+        var msg = 'Não consegui carregar as fotos (' + motivo(erro) + ').\nTentando de novo em 1 minuto…';
+        if (mostrando) mostrar(selo, 'Sem conexão com o Drive · tentando de novo');
+        else mostrar(aviso, msg);
+        timer = setTimeout(function () { exibir(0); }, 60000);
+      } else {
+        timer = setTimeout(function () { exibir(passo < 0 ? -1 : 1); }, 400);  // pula a foto com problema
+      }
+    });
+  }
+
+  function agendar() {
+    clearTimeout(timer);
+    if (!pausado) timer = setTimeout(function () { exibir(1); }, cfg.intervalo * 1000);
+  }
+
+  function preCarregar() {
+    var atual = fotos[ordem[pos]], prox = fotos[ordem[(pos + 1) % ordem.length]];
+    manterNoCache([atual.id, prox.id]);
+    carregar(prox.id).catch(function () {});
+  }
+
+  // ---------- Controle remoto ----------
+  function alternarPausa() {
+    pausado = !pausado;
+    if (pausado) {
+      clearTimeout(timer);
+      mostrar(selo, '❚❚  Pausado');
+    } else {
+      mostrar(selo, '▶  Continuando');
+      setTimeout(function () { if (!pausado) esconder(selo); }, 1500);
+      agendar();
+    }
+  }
+
+  var TECLAS = {
+    proxima: [39, 417],               // ▶ direita, avançar
+    anterior: [37, 412],              // ◀ esquerda, voltar
+    pausa: [13, 32, 415, 19, 10252],  // OK, espaço, play, pause, play/pause
+    sair: [10009]                     // Voltar (só no app instalado)
+  };
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    telaCheia();
+    if (TECLAS.proxima.indexOf(k) > -1) exibir(1);
+    else if (TECLAS.anterior.indexOf(k) > -1) exibir(-1);
+    else if (TECLAS.pausa.indexOf(k) > -1) alternarPausa();
+    else if (TECLAS.sair.indexOf(k) > -1 && window.tizen) {
+      try { tizen.application.getCurrentApplication().exit(); } catch (err) {}
+    } else return;
+    e.preventDefault();
+  });
+  document.addEventListener('click', function () { telaCheia(); exibir(1); });
+
+  function registrarTeclasDaTV() {
+    try {
+      ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaFastForward', 'MediaRewind'].forEach(function (n) {
+        tizen.tvinputdevice.registerKey(n);
+      });
+    } catch (e) {}
+  }
+
+  // ---------- Tela ligada e tela cheia ----------
+  function manterTelaLigada() {
+    try {
+      if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
+    } catch (e) {}
+    try {
+      webapis.appcommon.setScreenSaver(
+        webapis.appcommon.AppCommonScreenSaverState.SCREEN_SAVER_OFF, function () {}, function () {});
+    } catch (e) {}
+    try { tizen.power.request('SCREEN', 'SCREEN_NORMAL'); } catch (e) {}
+  }
+
+  function telaCheia() {
+    var d = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    try {
+      if (d.requestFullscreen) d.requestFullscreen().catch(function () {});
+      else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen();
+    } catch (e) {}
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) manterTelaLigada();
+  });
+
+  // ---------- Mensagens ----------
+  function mostrar(el, texto) { el.textContent = texto; el.classList.add('on'); }
+  function esconder(el) { el.classList.remove('on'); }
+  function motivo(e) { return (e && e.message) || String(e || 'erro desconhecido'); }
+
+  // ---------- Início ----------
+  function iniciar() {
+    mostrar(aviso, 'Carregando fotos…');
+    atualizarLista().then(function () {
+      if (!fotos.length) {
+        mostrar(aviso, 'A pasta está vazia.\nColoque fotos na pasta do Drive. Vou olhar de novo em 5 minutos.');
+        setTimeout(iniciar, 5 * 60000);
+        return;
+      }
+      exibir(1);
+      dica.classList.add('on');
+      setTimeout(function () { esconder(dica); }, 7000);
+    }).catch(function (e) {
+      mostrar(aviso, 'Não consegui ler a pasta de fotos.\n' + motivo(e) + '\nTentando de novo em 1 minuto…');
+      setTimeout(iniciar, 60000);
+    });
+  }
+
+  registrarTeclasDaTV();
+  manterTelaLigada();
+  fonte.parametros().then(aplicarParametros, function () {}).then(function () {
+    if (!noAppsScript && !URL_DO_SCRIPT) {
+      mostrar(aviso, 'Falta o endereço do script.\nColoque ?s= e o ID da implantação no final do link\n(ou preencha URL_DO_SCRIPT no Player.html).');
+      return;
+    }
+    iniciar();
+  });
+  setInterval(function () { atualizarLista().catch(function () {}); }, MINUTOS_ATUALIZAR_LISTA * 60000);
+})();
+</script>
+</body>
+</html>
