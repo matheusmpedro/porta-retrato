@@ -42,14 +42,13 @@ Slideshow das fotos de viagem na TV Samsung da sala, a partir de pastas do Googl
 
 ---
 
-## Controle remoto
-| Tecla | Ação |
-|---|---|
-| ◀ ▶ | foto (ou mosaico) anterior / próxima |
-| OK | pausa / continua |
-| ▲ ou ▼ | abre os ajustes |
+## Controles
+**No navegador da TV**, as setas do controle movem um cursor na tela e o OK clica:
+- Mexa o cursor para aparecerem os botões **Anterior**, **Pausar**, **Próxima** e **Ajustes**. Eles somem sozinhos depois de 5 s.
+- No menu, clique numa linha (ou em ‹ ›) para mudar o valor, e clique em **Álbuns** para marcar ou desmarcar. **Fechar** aplica as mudanças, e clicar fora do menu também fecha.
+- O número da versão aparece no topo do menu e na mensagem do início.
 
-No menu: ▲▼ escolhe a linha, ◀ ▶ muda o valor, e OK confirma ou abre a lista de álbuns. Para sair, escolha **Fechar**, ou o menu fecha sozinho depois de 30 s parado.
+**No computador (e no futuro app instalado na TV)**, o teclado também funciona: ◀ ▶ trocam a foto, Enter pausa, ▲ abre os ajustes e Esc fecha.
 
 ## Ajustes (ficam salvos na TV)
 - **Modo:** uma foto, ou mosaico (de 2 a 6 fotos cobrindo a tela inteira, num layout sorteado). As fotos verticais vão para os espaços verticais. Cada mosaico fica na tela **5 vezes** o tempo por foto.

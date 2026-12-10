@@ -83,11 +83,37 @@
     padding: 1.4vh 1.4vw; margin-bottom: 0.5vh; border-radius: 1.2vh; font-size: 2.5vh;
   }
   .item .rot { color: rgba(255, 255, 255, 0.68); }
-  .item .val { color: #fff; font-weight: 600; text-align: right; }
-  .item .seta { color: rgba(255, 255, 255, 0.55); visibility: hidden; }
+  .item .val {
+    color: #fff; font-weight: 600; text-align: right;
+    display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  }
   .item.foco { background: rgba(255, 255, 255, 0.16); }
   .item.foco .rot { color: #fff; }
-  .item.foco .seta { visibility: visible; }
+  #menu button, #controles button { font: inherit; color: inherit; border: 0; margin: 0; }
+  .seta-btn {
+    background: transparent; color: rgba(255, 255, 255, 0.45);
+    font-size: 3vh; line-height: 1; padding: 0.2vh 0.9vw; border-radius: 0.8vh;
+  }
+  .item.foco .seta-btn { color: #fff; }
+  .seta-btn:hover, .seta-btn:focus { background: rgba(255, 255, 255, 0.22); color: #fff; outline: none; }
+  .seta-vazia { visibility: hidden; }
+  .versao { font-size: 1.7vh; font-weight: 400; color: rgba(255, 255, 255, 0.4); margin-left: 1vw; }
+
+  /* Botões que aparecem ao mexer o cursor (navegador da TV: as setas movem o cursor, OK clica) */
+  #controles {
+    position: fixed; z-index: 8; left: 50%; bottom: 5vh; transform: translateX(-50%);
+    display: -webkit-flex; display: flex; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  #controles.on { opacity: 1; pointer-events: auto; }
+  #controles button {
+    background: rgba(14, 14, 16, 0.8); color: #fff; font-size: 2.5vh;
+    padding: 1.7vh 2.4vw; margin: 0 0.4vw; border-radius: 3.5vh;
+    box-shadow: 0 0.5vh 2vh rgba(0, 0, 0, 0.4);
+  }
+  #controles button:hover, #controles button:focus { background: #fff; color: #111; outline: none; }
+  body.cursor, body.cursor * { cursor: default; }
+  body.cursor button, body.cursor .item { cursor: pointer; }
   .item.inativo { opacity: 0.45; }
   .nota { font-size: 1.9vh; color: rgba(255, 255, 255, 0.55); margin: -0.2vh 1.4vw 1vh; }
   .nota.alerta { color: #ffd27a; }
@@ -108,9 +134,12 @@
   <div id="palco"></div>
   <div id="aviso" class="mensagem"></div>
   <div id="selo" class="mensagem"></div>
-  <div id="dica" class="mensagem">
-    <span class="tecla">◀</span><span class="tecla">▶</span> trocar &nbsp;·&nbsp;
-    <span class="tecla">OK</span> pausar &nbsp;·&nbsp; <span class="tecla">▲</span> ajustes
+  <div id="dica" class="mensagem"></div>
+  <div id="controles">
+    <button data-acao="anterior">◀ Anterior</button>
+    <button data-acao="pausa" id="botaoPausa">Pausar</button>
+    <button data-acao="proxima">Próxima ▶</button>
+    <button data-acao="ajustes">Ajustes</button>
   </div>
   <div id="menu"></div>
 
@@ -175,11 +204,14 @@
     [[0, 0, 4, 9], [4, 0, 4, 4.5], [4, 4.5, 4, 4.5], [8, 0, 4, 4.5], [8, 4.5, 4, 4.5], [12, 0, 4, 9]]
   ];
 
+  var VERSAO = '2.0.1';
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   var CHAVE_AJUSTES = 'porta-retrato:ajustes';
 
   var $ = function (id) { return document.getElementById(id); };
   var palco = $('palco'), aviso = $('aviso'), selo = $('selo'), dica = $('dica'), menuEl = $('menu');
+  var controles = $('controles'), botaoPausa = $('botaoPausa');
+  var mostrarTeclas = false;  // ?teclas=1 mostra o código de cada tecla (diagnóstico)
 
   var cfg = copiar(PADRAO);
   var fotos = [];            // [{id, nome, a, t}] vindas do servidor
@@ -242,6 +274,7 @@
     if (s >= 3 && s <= 3600) cfg.tempo = s;
     if (p.aleatorio !== undefined) cfg.ordem = /^(1|sim|s|true)$/i.test(p.aleatorio) ? 'aleatoria' : 'data';
     if (valido('modo', p.modo)) cfg.modo = p.modo;
+    mostrarTeclas = p.teclas === '1';
     var salvos = lerSalvos();
     if (salvos) for (var k in PADRAO) if (salvos.hasOwnProperty(k) && valido(k, salvos[k])) cfg[k] = salvos[k];
     if (!URL_DO_SCRIPT && p.s) {
@@ -682,6 +715,7 @@
   // ---------- Pausa ----------
   function alternarPausa() {
     pausado = !pausado;
+    botaoPausa.textContent = pausado ? 'Continuar' : 'Pausar';
     if (pausado) {
       clearTimeout(timer);
       mostrar(selo, '❚❚  Pausado');
@@ -732,18 +766,25 @@
     return '';
   }
 
-  // setas: 'ambas' (valor que muda com ◀ ▶), 'direita' (abre outra tela) ou nada.
-  function linha(rotulo, valor, foco, setas) {
+  // setas: 'ambas' (valor que muda com ◀ ▶ ou clicando ‹ ›), 'direita' (abre outra tela) ou nada.
+  function botaoSeta(texto, passo, vazio) {
+    var b = document.createElement('button');
+    b.className = 'seta-btn' + (vazio ? ' seta-vazia' : '');
+    b.textContent = texto;
+    b.setAttribute('data-passo', passo);
+    b.tabIndex = -1;
+    return b;
+  }
+
+  function linha(rotulo, valor, foco, setas, i) {
     var el = div('item' + (foco ? ' foco' : ''));
+    el.setAttribute('data-i', i);
     var r = document.createElement('span'); r.className = 'rot'; r.textContent = rotulo;
     var v = document.createElement('span'); v.className = 'val';
-    if (setas) {
-      var e = document.createElement('span'); e.className = 'seta'; e.textContent = setas === 'ambas' ? '‹  ' : '';
-      var d = document.createElement('span'); d.className = 'seta'; d.textContent = '  ›';
-      v.appendChild(e); v.appendChild(document.createTextNode(valor)); v.appendChild(d);
-    } else {
-      v.textContent = valor;
-    }
+    if (setas) v.appendChild(botaoSeta('‹', -1, setas !== 'ambas'));
+    var t = document.createElement('span'); t.textContent = valor;
+    v.appendChild(t);
+    if (setas) v.appendChild(botaoSeta('›', 1, false));
     el.appendChild(r); el.appendChild(v);
     return el;
   }
@@ -763,6 +804,7 @@
       linhas.push({ nome: 'Voltar', voltar: true });
       linhas.forEach(function (l, i) {
         var el = div('item' + (i === menu.focoAlbum ? ' foco' : ''));
+        el.setAttribute('data-i', i);
         var r = document.createElement('span'); r.className = 'rot';
         if (!l.voltar) { var cx = document.createElement('span'); cx.className = 'caixa' + (l.marcado ? ' marcada' : ''); r.appendChild(cx); }
         r.appendChild(document.createTextNode(l.nome));
@@ -772,21 +814,23 @@
         menuEl.appendChild(el);
       });
       if (menu.alerta) { var n = div('nota alerta'); n.textContent = menu.alerta; menuEl.appendChild(n); }
-      rodape.textContent = '▲▼ escolher  ·  OK marcar ou desmarcar';
+      rodape.textContent = 'Clique para marcar ou desmarcar  ·  Voltar';
     } else {
       h.textContent = 'Ajustes';
+      var ver = document.createElement('span'); ver.className = 'versao'; ver.textContent = 'versão ' + VERSAO;
+      h.appendChild(ver);
       menuEl.appendChild(h);
       var itens = itensVisiveis();
       if (menu.foco >= itens.length) menu.foco = itens.length - 1;
       itens.forEach(function (it, i) {
         var el = linha(it.rotulo, rotuloDoValor(it.chave), i === menu.foco,
-          OPCOES[it.chave] ? 'ambas' : (it.abre ? 'direita' : ''));
+          OPCOES[it.chave] ? 'ambas' : (it.abre ? 'direita' : ''), i);
         if (it.chave === 'albuns' && estadoAlbuns !== 'ok') el.className += ' inativo';
         menuEl.appendChild(el);
         var nota = notaDoItem(it.chave);
         if (nota) { var n = div('nota'); n.textContent = nota; menuEl.appendChild(n); }
       });
-      rodape.textContent = '▲▼ escolher  ·  ◀ ▶ mudar  ·  OK confirmar';
+      rodape.textContent = 'Clique numa linha (ou em ‹ ›) para mudar  ·  Fechar aplica';
     }
     menuEl.appendChild(rodape);
   }
@@ -795,6 +839,7 @@
     menu.aberto = true; menu.tela = 'ajustes'; menu.foco = 0; menu.alerta = '';
     clearTimeout(timer);
     esconder(dica);
+    esconderControles();
     desenharMenu();
     menuEl.className = 'on';
     lembrarOcioso();
@@ -803,6 +848,7 @@
   function fecharMenu() {
     menu.aberto = false;
     menuEl.className = '';
+    document.body.className = '';
     clearTimeout(menu.ocioso);
     aplicarMudancas();
   }
@@ -898,6 +944,92 @@
     desenharMenu();
   }
 
+  // ---------- Cursor do controle (navegador da TV) e mouse ----------
+  function itemDoEvento(e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-i]') : null;
+    return el ? Number(el.getAttribute('data-i')) : -1;
+  }
+
+  function soltarFoco() {
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (err) {}
+  }
+
+  menuEl.addEventListener('click', function (e) {
+    e.stopPropagation();
+    lembrarOcioso();
+    setTimeout(soltarFoco, 0);
+    var i = itemDoEvento(e);
+    if (i < 0) return;
+    var botao = e.target.closest('[data-passo]');
+    var passo = botao ? Number(botao.getAttribute('data-passo')) : 1;
+    if (menu.tela === 'albuns') {
+      menu.focoAlbum = i;
+      if (i === (albuns ? albuns.length : 0) + 1) { menu.tela = 'ajustes'; menu.alerta = ''; }
+      else alternarAlbum(i);
+      desenharMenu();
+      return;
+    }
+    var it = itensVisiveis()[i];
+    menu.foco = i;
+    if (it.fecha) { fecharMenu(); return; }
+    if (it.abre) { if (estadoAlbuns === 'ok') { menu.tela = 'albuns'; menu.focoAlbum = 0; } }
+    else if (OPCOES[it.chave]) mudarValor(it.chave, passo);
+    desenharMenu();
+  });
+
+  menuEl.addEventListener('mouseover', function (e) {
+    lembrarOcioso();
+    var i = itemDoEvento(e);
+    if (i < 0) return;
+    if (menu.tela === 'albuns') { if (i === menu.focoAlbum) return; menu.focoAlbum = i; }
+    else { if (i === menu.foco) return; menu.foco = i; }
+    var linhas = menuEl.querySelectorAll('.item');
+    for (var j = 0; j < linhas.length; j++) {
+      linhas[j].className = linhas[j].className.replace(' foco', '') + (j === i ? ' foco' : '');
+    }
+  });
+
+  controles.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setTimeout(soltarFoco, 0);
+    var b = e.target.closest ? e.target.closest('[data-acao]') : null;
+    if (!b) return;
+    var acao = b.getAttribute('data-acao');
+    if (acao === 'ajustes') { abrirMenu(); return; }
+    if (acao === 'anterior') anterior();
+    else if (acao === 'proxima') seguinte();
+    else if (acao === 'pausa') alternarPausa();
+    mostrarControles();
+  });
+
+  var tempoControles = null;
+  function mostrarControles() {
+    document.body.className = 'cursor';
+    if (menu.aberto) return;
+    controles.className = 'on';
+    clearTimeout(tempoControles);
+    tempoControles = setTimeout(esconderControles, 5000);
+  }
+  function esconderControles() {
+    clearTimeout(tempoControles);
+    controles.className = '';
+    if (!menu.aberto) document.body.className = '';
+  }
+
+  // O navegador também avisa "movimento" quando a tela muda debaixo de um cursor parado
+  // (a cada troca de foto). Só conta movimento de verdade.
+  var ultimoMovimento = 0, cursorX = -1, cursorY = -1;
+  document.addEventListener('mousemove', function (e) {
+    var dx = Math.abs(e.clientX - cursorX), dy = Math.abs(e.clientY - cursorY);
+    cursorX = e.clientX; cursorY = e.clientY;
+    if (dx + dy < 3) return;
+    var agora = Date.now();
+    if (agora - ultimoMovimento < 200) return;
+    ultimoMovimento = agora;
+    if (menu.aberto) { document.body.className = 'cursor'; lembrarOcioso(); }
+    else mostrarControles();
+  });
+
   // ---------- Controle remoto ----------
   var TECLAS = {
     proxima: [K.direita, 417],                 // ▶, avançar
@@ -908,7 +1040,10 @@
 
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    if (mostrarTeclas) mostrar(selo, 'Tecla ' + k + (e.key ? ' (' + e.key + ')' : ''));
     telaCheia();
+    // Enter ou espaço num botão em foco: deixa o clique do botão agir sozinho.
+    if ((k === K.ok || k === K.espaco) && e.target && e.target.tagName === 'BUTTON') return;
     if (menu.aberto) {
       if ([K.cima, K.baixo, K.esquerda, K.direita, K.ok, K.espaco, K.esc, K.voltar, K.m].indexOf(k) > -1) {
         e.preventDefault();
@@ -925,9 +1060,12 @@
     } else return;
     e.preventDefault();
   });
+  // Clique fora do menu e dos botões: fecha o menu, ou mostra/esconde os botões.
   document.addEventListener('click', function () {
     telaCheia();
-    if (!menu.aberto) seguinte();
+    if (menu.aberto) { fecharMenu(); return; }
+    if (controles.className === 'on') esconderControles();
+    else mostrarControles();
   });
 
   function registrarTeclasDaTV() {
@@ -978,6 +1116,12 @@
         return;
       }
       irPara(0, false);
+      if (window.tizen) {
+        dica.innerHTML = '<span class="tecla">◀</span><span class="tecla">▶</span> trocar &nbsp;·&nbsp; ' +
+          '<span class="tecla">OK</span> pausar &nbsp;·&nbsp; <span class="tecla">▲</span> ajustes';
+      } else {
+        dica.textContent = 'Mexa o cursor do controle para ver os botões  ·  versão ' + VERSAO;
+      }
       dica.classList.add('on');
       setTimeout(function () { esconder(dica); }, 8000);
     }).catch(function (e) {
