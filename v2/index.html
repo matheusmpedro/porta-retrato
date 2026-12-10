@@ -204,7 +204,7 @@
     [[0, 0, 4, 9], [4, 0, 4, 4.5], [4, 4.5, 4, 4.5], [8, 0, 4, 4.5], [8, 4.5, 4, 4.5], [12, 0, 4, 9]]
   ];
 
-  var VERSAO = '2.0.1';
+  var VERSAO = '2.0.2';
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   var CHAVE_AJUSTES = 'porta-retrato:ajustes';
 
@@ -809,7 +809,7 @@
         if (!l.voltar) { var cx = document.createElement('span'); cx.className = 'caixa' + (l.marcado ? ' marcada' : ''); r.appendChild(cx); }
         r.appendChild(document.createTextNode(l.nome));
         var v = document.createElement('span'); v.className = 'val';
-        v.textContent = l.total ? l.total + ' fotos' : '';
+        v.textContent = l.total ? l.total + (l.total === 1 ? ' foto' : ' fotos') : '';
         el.appendChild(r); el.appendChild(v);
         menuEl.appendChild(el);
       });
