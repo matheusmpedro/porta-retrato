@@ -116,6 +116,44 @@
     font-size: 2.7vh; line-height: 1.3; letter-spacing: 0.01em;
     color: rgba(255, 255, 255, 0.94); text-shadow: 0 0.15vh 0.8vh rgba(0, 0, 0, 0.85);
   }
+  .legenda .titulo { font-size: 3.3vh; font-weight: 600; }
+  .legenda .titulo + .sub { font-size: 2.3vh; margin-top: 0.3vh; opacity: 0.88; }
+  .etiqueta-peca {
+    position: absolute; left: 0.9vw; top: 1vh; max-width: 88%;
+    font-size: 2vh; color: #fff; text-shadow: 0 0.1vh 0.7vh rgba(0, 0, 0, 0.95), 0 0 0.3vh rgba(0, 0, 0, 0.8);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .etiqueta-museu {
+    position: absolute; transform: translateX(-50%); box-sizing: border-box;
+    background: #f8f6f0; color: #2b2b2b; padding: 0.35vh 0.8vw; border-radius: 0.25vh;
+    box-shadow: 0 0.3vh 0.8vh rgba(0, 0, 0, 0.25); letter-spacing: 0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .parede.preta { background: #000; }
+  .parede.preta .q-polaroid { box-shadow: 0 0.6vh 1.6vh rgba(0, 0, 0, 0.9); }
+
+  /* Ocultar foto: escolher com o cursor */
+  body.escolhendo .peca, body.escolhendo .quadro { cursor: pointer; }
+  body.escolhendo .peca:hover, body.escolhendo .quadro:hover { outline: 0.6vh solid #ffd27a; outline-offset: -0.6vh; }
+  #toast {
+    left: 50%; bottom: 15vh; transform: translateX(-50%); z-index: 9;
+    display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    white-space: nowrap; pointer-events: none;
+  }
+  #toast.on { pointer-events: auto; }
+  #toast button {
+    font: inherit; border: 0; margin: 0 0 0 1.4vw; padding: 0.8vh 1.6vw; border-radius: 2vh;
+    background: #fff; color: #111; font-weight: 600;
+  }
+  #toast button.vazio { display: none; }
+
+  /* Modo noturno */
+  #noite {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 7; background: #000;
+    opacity: 0; pointer-events: none; transition: opacity 4s ease;
+  }
+  #noite.on.escurecer { opacity: 0.72; }
+  #noite.on.apagar { opacity: 1; }
 
   /* Mensagens */
   .mensagem {
@@ -142,17 +180,18 @@
   /* Menu de ajustes (feito para o controle remoto) */
   #menu {
     position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; width: 40vw;
-    box-sizing: border-box; padding: 6vh 2.6vw 4vh;
+    box-sizing: border-box; padding: 5vh 2.6vw 3.5vh; overflow-y: auto;
     background: rgba(14, 14, 16, 0.92); box-shadow: -2vh 0 6vh rgba(0, 0, 0, 0.5);
     transform: translateX(105%); transition: transform 0.35s ease;
     display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
   }
   #menu.on { transform: translateX(0); }
-  #menu h2 { margin: 0 0 3vh 1.4vw; font-size: 3.4vh; font-weight: 600; letter-spacing: 0.02em; }
+  #menu::-webkit-scrollbar { width: 0; height: 0; }
+  #menu h2 { margin: 0 0 2.2vh 1.4vw; font-size: 3.4vh; font-weight: 600; letter-spacing: 0.02em; }
   .item {
     display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
     -webkit-justify-content: space-between; justify-content: space-between;
-    padding: 1.4vh 1.4vw; margin-bottom: 0.5vh; border-radius: 1.2vh; font-size: 2.5vh;
+    padding: 1.15vh 1.4vw; margin-bottom: 0.4vh; border-radius: 1.2vh; font-size: 2.35vh; -webkit-flex-shrink: 0; flex-shrink: 0;
   }
   .item .rot { color: rgba(255, 255, 255, 0.68); }
   .item .val {
@@ -189,7 +228,7 @@
   .item.inativo { opacity: 0.45; }
   .nota { font-size: 1.9vh; color: rgba(255, 255, 255, 0.55); margin: -0.2vh 1.4vw 1vh; }
   .nota.alerta { color: #ffd27a; }
-  .rodape { margin-top: auto; padding-left: 1.4vw; font-size: 1.9vh; color: rgba(255, 255, 255, 0.5); }
+  .rodape { margin-top: auto; padding: 1.5vh 0 0 1.4vw; font-size: 1.9vh; color: rgba(255, 255, 255, 0.5); -webkit-flex-shrink: 0; flex-shrink: 0; }
   .caixa {
     display: inline-block; position: relative; box-sizing: border-box;
     width: 2.4vh; height: 2.4vh; margin-right: 1.2vw; vertical-align: -0.35vh;
@@ -211,8 +250,11 @@
     <button data-acao="anterior">◀ Anterior</button>
     <button data-acao="pausa" id="botaoPausa">Pausar</button>
     <button data-acao="proxima">Próxima ▶</button>
+    <button data-acao="ocultar">Ocultar foto</button>
     <button data-acao="ajustes">Ajustes</button>
   </div>
+  <div id="toast" class="mensagem"><span id="toastTexto"></span><button id="toastBotao"></button></div>
+  <div id="noite"></div>
   <div id="menu"></div>
 
 <script>
@@ -226,31 +268,39 @@
 
   // Ajustes iniciais. Depois valem os escolhidos no menu (ficam salvos na TV).
   var PADRAO = {
-    modo: 'foto',              // 'foto', 'mosaico' ou 'parede'
+    modo: 'foto',              // 'foto', 'mosaico', 'parede' ou 'polaroids'
     tempo: 10,                 // segundos por foto
+    multiplicador: 5,          // mosaico, parede e polaroids ficam N x o tempo por foto
     transicao: 1.2,            // segundos da transição
     efeito: 'dissolver',       // 'dissolver', 'deslizar' ou 'zoom'
     enquadramento: 'desfocado',// 'desfocado', 'preencher' ou 'bordas'
     ordem: 'data',             // 'data' ou 'aleatoria'
-    legenda: 'local',          // 'local', 'data' ou 'nenhuma'
+    legendaNome: true,         // nome da foto (só nomes dados por você; os automáticos da câmera não aparecem)
+    legendaLocal: true,
+    legendaData: true,
+    noturno: 'desligado',      // 'desligado', 'escurecer' ou 'apagar'
+    horario: '23-7',           // faixa do modo noturno, em horas: 'início-fim'
     albuns: null               // null = todos; ou lista de IDs
   };
-  var MULTIPLICADOR_MOSAICO = 5;   // cada mosaico (e cada parede de quadros) fica 5x o tempo por foto
   var TAM_FOTO = 1920, TAM_MOSAICO = 1280, TAM_PAREDE = 960;
+  var MINUTOS_ACORDADO = 10;   // no modo noturno, mexer no controle acende a tela por 10 min
   var MINUTOS_ATUALIZAR_LISTA = 30;
   var MINUTOS_VERIFICAR_VERSAO = 15;  // a página se recarrega sozinha quando há versão nova publicada
   var SEGUNDOS_MENU_OCIOSO = 30;
   // ========================================================
 
   var OPCOES = {
-    modo: [['foto', 'Uma foto'], ['mosaico', 'Mosaico'], ['parede', 'Parede de quadros']],
+    modo: [['foto', 'Uma foto'], ['mosaico', 'Mosaico'], ['parede', 'Parede de quadros'], ['polaroids', 'Polaroids']],
     tempo: [5, 8, 10, 15, 20, 30, 45, 60, 90, 120].map(function (s) { return [s, fmtTempo(s)]; }),
+    multiplicador: [2, 3, 4, 5, 6, 8, 10].map(function (n) { return [n, n + '×']; }),
+    noturno: [['desligado', 'Desligado'], ['escurecer', 'Escurecer a tela'], ['apagar', 'Tela preta (pausa)']],
+    horario: ['21-6', '21-7', '22-6', '22-7', '23-6', '23-7', '0-6', '0-7', '0-8', '1-8']
+      .map(function (h) { return [h, fmtHorario(h)]; }),
     transicao: [0.5, 1, 1.2, 2, 3].map(function (s) { return [s, fmtNumero(s) + ' s']; }),
     efeito: [['dissolver', 'Dissolver'], ['deslizar', 'Deslizar'], ['zoom', 'Zoom lento']],
     enquadramento: [['desfocado', 'Inteira, fundo desfocado'], ['preencher', 'Preencher a tela'],
       ['bordas', 'Inteira, bordas pretas']],
-    ordem: [['data', 'Por data'], ['aleatoria', 'Aleatória']],
-    legenda: [['local', 'Local e data'], ['data', 'Só data'], ['nenhuma', 'Desligada']]
+    ordem: [['data', 'Por data'], ['aleatoria', 'Aleatória']]
   };
 
   // Layouts do mosaico numa grade de 16 x 9 (cada unidade é um quadrado numa tela 16:9).
@@ -277,7 +327,7 @@
     [[0, 0, 4, 9], [4, 0, 4, 4.5], [4, 4.5, 4, 4.5], [8, 0, 4, 4.5], [8, 4.5, 4, 4.5], [12, 0, 4, 9]]
   ];
 
-  var VERSAO = '2.1.0';
+  var VERSAO = '2.2.0';
   // Molduras da parede de quadros. Espessuras em fração do lado menor da foto:
   // b = moldura, m = passe-partout, rodape = faixa de baixo (polaroid), giro = inclinação máxima (graus).
   var ESTILOS_QUADRO = [
@@ -291,12 +341,15 @@
     { nome: 'tela', b: 0, m: 0 }
   ];
   var CORES_PAREDE = ['#e8e2d6', '#a7b39f', '#9eb0be', '#b98169', '#3b3e42', '#2b3a4a', '#d8bbb0', '#c6a766', '#eeebe5', '#7d8f7a'];
+  var ESTILO_POLAROID_SOLTA = { nome: 'polaroid', b: 0.055, m: 0, rodape: 0.22, giro: 6 };
+  var CHAVE_OCULTAS = 'porta-retrato:ocultas';
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   var CHAVE_AJUSTES = 'porta-retrato:ajustes';
 
   var $ = function (id) { return document.getElementById(id); };
   var palco = $('palco'), aviso = $('aviso'), selo = $('selo'), dica = $('dica'), menuEl = $('menu');
   var controles = $('controles'), botaoPausa = $('botaoPausa');
+  var toast = $('toast'), toastTexto = $('toastTexto'), toastBotao = $('toastBotao'), noiteEl = $('noite');
   var mostrarTeclas = false;  // ?teclas=1 mostra o código de cada tecla (diagnóstico)
 
   var cfg = copiar(PADRAO);
@@ -317,6 +370,7 @@
     if (s < 60) return fmtNumero(s) + ' s';
     return fmtNumero(Math.round(s / 6) / 10) + ' min';
   }
+  function fmtHorario(h) { var p = h.split('-'); return p[0] + 'h às ' + p[1] + 'h'; }
   function copiar(o) { var r = {}; for (var k in o) if (o.hasOwnProperty(k)) r[k] = o[k]; return r; }
 
   // Data a partir do texto "2026-11-04T10:05:16" ou do nome do arquivo (ex.: IMG-20261102-WA0007.jpg).
@@ -351,6 +405,7 @@
   }
   function valido(chave, v) {
     if (chave === 'albuns') return v === null || (Array.isArray(v) && v.length > 0);
+    if (/^legenda/.test(chave)) return typeof v === 'boolean';
     if (chave === 'tempo') return typeof v === 'number' && v >= 3 && v <= 3600;
     return !!OPCOES[chave] && OPCOES[chave].some(function (o) { return o[0] === v; });
   }
@@ -363,6 +418,11 @@
     mostrarTeclas = p.teclas === '1';
     var salvos = lerSalvos();
     if (salvos) for (var k in PADRAO) if (salvos.hasOwnProperty(k) && valido(k, salvos[k])) cfg[k] = salvos[k];
+    if (salvos && typeof salvos.legenda === 'string' && salvos.legendaNome === undefined) {  // ajuste da versão 2.1
+      cfg.legendaLocal = salvos.legenda === 'local';
+      cfg.legendaData = salvos.legenda !== 'nenhuma';
+      cfg.legendaNome = salvos.legenda !== 'nenhuma';
+    }
     if (!URL_DO_SCRIPT && p.s) {
       if (/^[\w-]{20,}$/.test(p.s)) URL_DO_SCRIPT = 'https://script.google.com/macros/s/' + p.s + '/exec';
       else if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(p.s)) URL_DO_SCRIPT = p.s;
@@ -479,11 +539,24 @@
     }
   }
 
+  // Fotos ocultas ficam guardadas na própria TV (não mexe no Drive).
+  function lerOcultas() {
+    try { var v = JSON.parse(window.localStorage.getItem(CHAVE_OCULTAS) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function salvarOcultas() {
+    try { window.localStorage.setItem(CHAVE_OCULTAS, JSON.stringify(ocultas)); } catch (e) {}
+  }
+  var ocultas = lerOcultas();
+  function oculta(id) { return ocultas.indexOf(id) > -1; }
+
   function prepararOrdem() {
     fotos.forEach(function (f) {
       if (typeof f.t !== 'number' || !f.t) { var d = dataDoNome(f.nome); f.t = d ? d.t : 0; }
     });
-    ordem = fotos.map(function (_, i) { return i; });
+    ordem = [];
+    fotos.forEach(function (f, i) { if (!oculta(f.id)) ordem.push(i); });
+    if (!ordem.length) ordem = fotos.map(function (_, i) { return i; });
     if (cfg.ordem === 'aleatoria') embaralhar(ordem);
     else ordem.sort(function (a, b) { return (fotos[a].t - fotos[b].t) || (a - b); });
   }
@@ -501,16 +574,25 @@
       lista = lista || [];
       if (!lista.length && fotos.length) return false;
       if (assinatura(lista) === assinatura(fotos)) return false;
-      var idAtual = atual && ordem.length ? fotos[ordem[atual.inicio]].id : null;
+      var idAtual = idDaTela();
       fotos = lista;
-      prepararOrdem();
-      historico = []; proximo = null;
-      if (atual) {
-        var p = posicaoDe(idAtual);
-        atual = { inicio: p < 0 ? 0 : p, n: p < 0 ? 0 : 1, modo: atual.modo, mosaico: atual.mosaico };
-      }
+      reconstruirOrdem(idAtual);
       return true;
     });
+  }
+
+  function idDaTela() {
+    return atual && atual.inicio < ordem.length && fotos[ordem[atual.inicio]] ? fotos[ordem[atual.inicio]].id : null;
+  }
+
+  // Refaz a ordem (lista nova, fotos ocultas) mantendo a foto da tela como ponto de partida.
+  function reconstruirOrdem(idAtual) {
+    prepararOrdem();
+    historico = []; proximo = null;
+    if (atual) {
+      var p = posicaoDe(idAtual);
+      atual = { inicio: p < 0 ? 0 : p, n: p < 0 ? 0 : 1, modo: atual.modo, mosaico: atual.mosaico, parede: atual.parede, ids: atual.ids };
+    }
   }
 
   // ---------- Baixar fotos ----------
@@ -524,7 +606,8 @@
     if (!cache[k]) {
       var p = fonte.foto(id, tam).then(function (f) {
         var iso = f.data || ((dataDoNome(f.nome || nomeDe(id)) || {}).iso) || '';
-        return { id: id, url: 'data:' + (f.tipo || 'image/jpeg') + ';base64,' + f.dados, data: lerData(iso), local: f.local || '' };
+        return { id: id, url: 'data:' + (f.tipo || 'image/jpeg') + ';base64,' + f.dados, data: lerData(iso),
+          local: f.local || '', nome: f.nome || nomeDe(id) };
       });
       cache[k] = p;
       p.catch(function () { if (cache[k] === p) delete cache[k]; });
@@ -551,16 +634,17 @@
     var total = ordem.length;
     var n = 1;
     if (cfg.modo === 'mosaico' && total > 1) n = Math.min(sortearTamanho(), total);
-    if (cfg.modo === 'parede') n = Math.min(sortearTamanhoParede(), total);
+    var varias = cfg.modo === 'parede' || cfg.modo === 'polaroids';
+    if (varias) n = Math.min(sortearTamanhoParede(), total);
     var ids = [];
     for (var i = 0; i < n; i++) ids.push(fotos[ordem[(inicio + i) % total]].id);
-    if (cfg.modo === 'parede') while (ids.length < 3) ids.push(ids[ids.length % n]);  // álbum pequeno: repete
+    if (varias) while (ids.length < 3) ids.push(ids[ids.length % n]);  // álbum pequeno: repete
     return { inicio: inicio, n: n, modo: cfg.modo, ids: ids };
   }
 
   function carregarPlano(plano) {
     if (!plano.carga) {
-      var tam = plano.modo === 'mosaico' ? TAM_MOSAICO : plano.modo === 'parede' ? TAM_PAREDE : TAM_FOTO;
+      var tam = plano.modo === 'mosaico' ? TAM_MOSAICO : plano.modo === 'foto' ? TAM_FOTO : TAM_PAREDE;
       plano.carga = Promise.all(plano.ids.map(function (id) {
         return carregar(id, tam).then(null, function (e) { plano.erro = e; return null; });
       }));
@@ -569,7 +653,7 @@
   }
 
   function duracao(plano) {
-    return cfg.tempo * (plano && (plano.mosaico || plano.parede) ? MULTIPLICADOR_MOSAICO : 1);
+    return cfg.tempo * (plano && (plano.mosaico || plano.parede) ? cfg.multiplicador : 1);
   }
 
   // ---------- Montar a tela ----------
@@ -590,10 +674,10 @@
     return esperarImagens(itens).then(function (validas) {
       if (!validas.length) throw new Error('Arquivo de imagem inválido');
       var camada = div('camada');
-      plano.parede = plano.modo === 'parede';
+      plano.parede = plano.modo === 'parede' || plano.modo === 'polaroids';
       plano.mosaico = plano.modo === 'mosaico' && validas.length > 1;
       if (plano.parede) {
-        montarParede(camada, validas);
+        montarParede(camada, validas, plano.modo === 'polaroids');
         return camada;
       }
       if (plano.mosaico) montarMosaico(camada, validas);
@@ -651,33 +735,52 @@
       el.style.width = 'calc(' + (p.r[2] / 16 * 100) + '% - 0.6vh)';
       el.style.height = 'calc(' + (p.r[3] / 9 * 100) + '% - 0.6vh)';
       el.appendChild(porFormato[i].img);
+      el.setAttribute('data-id', porFormato[i].item.id);
+      var nome = tituloDe(porFormato[i].item);
+      if (nome) { var tag = div('etiqueta-peca'); tag.textContent = nome; el.appendChild(tag); }
       camada.appendChild(el);
       camada.imagens.push(porFormato[i].img);
     });
   }
 
   function montarLegenda(camada, itens, mosaico) {
+    var titulo = mosaico ? '' : tituloDe(itens[0]);
     var texto = textoLegenda(itens, mosaico);
-    if (!texto) return;
+    if (!titulo && !texto) return;
     camada.appendChild(div('degrade'));
     var l = div('legenda');
-    l.textContent = texto;
+    if (titulo) { var t = div('titulo'); t.textContent = titulo; l.appendChild(t); }
+    if (texto) { var sub = div('sub'); sub.textContent = texto; l.appendChild(sub); }
     camada.appendChild(l);
   }
 
+  // Nome da foto para a legenda. Só aparecem nomes dados por você: os automáticos
+  // (IMG_1234, 20261104_100516, IMG-20261102-WA0007, WhatsApp Image…) ficam de fora.
+  // Sequências longas de números (datas, horas) saem do nome: "Jantar_no_Navigli_20261108" -> "Jantar no Navigli".
+  function nomeVisivel(nome) {
+    var base = String(nome || '').replace(/\.[A-Za-z0-9]{2,5}$/, '');
+    var letras = base.replace(/[_\-.()\[\]]+/g, ' ').replace(/\d+/g, ' ')
+      .replace(/\b(IMG|DSCN?|DSCF|DCIM|PXL|MVIMG|PANO|BURST|COVER|VID|WA|Screenshot|Captura de tela|Captura|WhatsApp Image|WhatsApp|image|imagem|photo|foto|edited|editada|editado|copy|copia|cópia|at|às|as|em|Gallery|Camera|Instagram|Snapchat|Original|Sem título|Untitled)\b/gi, ' ')
+      .replace(/[^A-Za-zÀ-ÿ]/g, '');
+    if (letras.length < 3) return '';
+    return base.replace(/\d{6,}/g, ' ').replace(/_+/g, ' ').replace(/\s{2,}/g, ' ')
+      .replace(/^[\s\-–.,]+|[\s\-–.,]+$/g, '');
+  }
+  function tituloDe(it) { return cfg.legendaNome && it ? nomeVisivel(it.nome) : ''; }
+
   // "Milão · 4 nov 2026" (uma foto) ou "Milão · Veneza · 3–5 nov 2026" (várias).
   function textoLegenda(itens, varias) {
-    if (cfg.legenda === 'nenhuma') return '';
-    var mosaico = varias;
     var partes = [];
-    if (cfg.legenda === 'local') {
+    if (cfg.legendaLocal) {
       itens.forEach(function (it) { if (it.local && partes.indexOf(it.local) < 0) partes.push(it.local); });
-      partes = partes.slice(0, mosaico ? 3 : 1);
+      partes = partes.slice(0, varias ? 3 : 1);
     }
-    var datas = itens.map(function (it) { return it.data; }).filter(Boolean)
-      .sort(function (x, y) { return x.t - y.t; });
-    var quando = mosaico ? fmtFaixa(datas[0], datas[datas.length - 1]) : fmtData(datas[0]);
-    if (quando) partes.push(quando);
+    if (cfg.legendaData) {
+      var datas = itens.map(function (it) { return it.data; }).filter(Boolean)
+        .sort(function (x, y) { return x.t - y.t; });
+      var quando = varias ? fmtFaixa(datas[0], datas[datas.length - 1]) : fmtData(datas[0]);
+      if (quando) partes.push(quando);
+    }
     return partes.join('  ·  ');
   }
 
@@ -714,11 +817,14 @@
 
   // Medidas de um quadro (foto + passe-partout + moldura) para a foto com altura h.
   // Tudo é proporcional a h, então dá para calcular em unidades abstratas e ampliar depois.
+  // Com etiqueta de museu (nome da foto), o quadro reserva um espaço embaixo para ela.
   function medidas(it, h) {
     var w = h * it.a, lado = Math.min(w, h), e = it.estilo;
     var b = e.b * lado, m = e.m * lado, rod = (e.rodape || 0) * lado;
-    return { w: w, h: h, b: b, m: m, rod: rod, ow: w + 2 * (b + m), oh: h + 2 * (b + m) + rod };
+    var ohq = h + 2 * (b + m) + rod, etq = it.etiqueta ? ohq * 0.14 : 0;
+    return { w: w, h: h, b: b, m: m, rod: rod, ow: w + 2 * (b + m), ohq: ohq, etq: etq, oh: ohq + etq };
   }
+  var espaco = 0.12;  // distância entre quadros (unidades abstratas); maior nas polaroids soltas
   function comAlturaExterna(it, oh) { return medidas(it, oh / medidas(it, 1).oh); }
 
   // Arranjos. Cada um devolve [{it, d, x, y}] com (x, y) = canto do quadro, em unidades abstratas.
@@ -727,13 +833,13 @@
     its.forEach(function (it, i) {
       var d = comAlturaExterna(it, i === meio ? 1 : 0.62 + Math.random() * 0.23);
       res.push({ it: it, d: d, x: x, y: -d.oh / 2 });
-      x += d.ow + 0.14;
+      x += d.ow + espaco + 0.02;
     });
     return res;
   }
 
   function arranjoSalao(its) {  // um grande no meio, menores empilhados dos lados
-    var gap = 0.12, centro = its[0], resto = its.slice(1), esq, dir;
+    var gap = espaco, centro = its[0], resto = its.slice(1), esq, dir;
     if (resto.length === 2) { esq = [resto[0]]; dir = [resto[1]]; }
     else if (resto.length === 3) {
       if (Math.random() < 0.5) { esq = resto.slice(0, 2); dir = [resto[2]]; } else { esq = [resto[0]]; dir = resto.slice(1); }
@@ -754,7 +860,7 @@
   }
 
   function arranjoGrade(its) {  // duas fileiras, cada uma centralizada
-    var porLinha = Math.ceil(its.length / 2), gap = 0.12, res = [], y = 0;
+    var porLinha = Math.ceil(its.length / 2), gap = espaco, res = [], y = 0;
     [its.slice(0, porLinha), its.slice(porLinha)].forEach(function (lin) {
       var ds = lin.map(function (it) { return comAlturaExterna(it, 1); });
       var larg = ds.reduce(function (t, d) { return t + d.ow; }, 0) + gap * (ds.length - 1);
@@ -783,7 +889,7 @@
     };
   }
 
-  function montarParede(camada, validas) {
+  function montarParede(camada, validas, soPolaroids) {
     carregarFonteManuscrita();
     var W = window.innerWidth, H = window.innerHeight;
     // nunca menos de 3 quadros
@@ -792,15 +898,23 @@
       var v = validas[i % validas.length];
       lista.push({ item: v.item, img: v.img.cloneNode(), aspecto: v.aspecto });
     }
-    var estilos = embaralhada(ESTILOS_QUADRO);
-    var its = lista.map(function (v, i) { return { v: v, a: v.aspecto, estilo: estilos[i % estilos.length] }; });
+    var estilos = soPolaroids ? [ESTILO_POLAROID_SOLTA] : embaralhada(ESTILOS_QUADRO);
+    var its = lista.map(function (v, i) {
+      var e = estilos[i % estilos.length];
+      return { v: v, a: v.aspecto, estilo: e, etiqueta: !e.rodape && !!tituloDe(v.item) };
+    });
 
     var opcoes = [];
     if (its.length <= 5) opcoes.push(arranjoLinha, arranjoSalao);
     if (its.length >= 4) opcoes.push(arranjoGrade);
-    var margem = { esq: 0.06, dir: 0.06, topo: 0.08, base: cfg.legenda === 'nenhuma' ? 0.10 : 0.16 };
+    var temPlaca = !soPolaroids && !!textoLegenda(lista.map(function (v) { return v.item; }), true);
+    var margem = { esq: 0.06, dir: 0.06, topo: soPolaroids ? 0.07 : 0.08, base: temPlaca ? 0.16 : (soPolaroids ? 0.07 : 0.10) };
+    espaco = soPolaroids ? 0.24 : 0.12;
     var candidatos = opcoes.map(function (f) {
       var res = f(its);
+      if (soPolaroids) res.forEach(function (r) {  // espalhadas, como se tivessem sido largadas
+        r.x += (Math.random() - 0.5) * 0.06; r.y += (Math.random() - 0.5) * 0.08;
+      });
       return { res: res, e: encaixar(res, W, H, margem) };
     });
     var melhor = Math.max.apply(null, candidatos.map(function (c) { return c.e.cabe; }));
@@ -808,27 +922,32 @@
     var esc = bons[Math.floor(Math.random() * bons.length)];
     var s = esc.e.s, ox = esc.e.ox, oy = esc.e.oy;
 
-    var cor;
-    do { cor = Math.floor(Math.random() * CORES_PAREDE.length); } while (cor === ultimaCorParede && CORES_PAREDE.length > 1);
-    ultimaCorParede = cor;
-    var parede = div('parede');
-    parede.style.backgroundColor = CORES_PAREDE[cor];
-    var tx = div('textura');
-    if (texturaDaParede()) tx.style.backgroundImage = 'url(' + texturaDaParede() + ')';
-    parede.appendChild(tx);
-    parede.appendChild(div('luzgeral'));
+    var parede = div('parede' + (soPolaroids ? ' preta' : ''));
+    if (!soPolaroids) {
+      var cor;
+      do { cor = Math.floor(Math.random() * CORES_PAREDE.length); } while (cor === ultimaCorParede && CORES_PAREDE.length > 1);
+      ultimaCorParede = cor;
+      parede.style.backgroundColor = CORES_PAREDE[cor];
+      var tx = div('textura');
+      if (texturaDaParede()) tx.style.backgroundImage = 'url(' + texturaDaParede() + ')';
+      parede.appendChild(tx);
+      parede.appendChild(div('luzgeral'));
+    }
 
     var quadros = [];
     esc.res.forEach(function (r) {
       var d = r.d, e = r.it.estilo;
-      var x = ox + r.x * s, y = oy + r.y * s, ow = d.ow * s, oh = d.oh * s;
-      var luz = div('luz');  // foco de luz de galeria acima de cada quadro
-      // elipse que some antes das bordas da caixa (sem faixas retas), centrada no alto do quadro
-      luz.style.left = (x - ow * 0.4) + 'px'; luz.style.width = (ow * 1.8) + 'px';
-      luz.style.top = (y - oh * 0.45) + 'px'; luz.style.height = (oh * 1.2) + 'px';
-      parede.appendChild(luz);
+      var x = ox + r.x * s, y = oy + r.y * s, ow = d.ow * s, oh = d.ohq * s;
+      if (!soPolaroids) {
+        var luz = div('luz');  // foco de luz de galeria acima de cada quadro
+        // elipse que some antes das bordas da caixa (sem faixas retas), centrada no alto do quadro
+        luz.style.left = (x - ow * 0.4) + 'px'; luz.style.width = (ow * 1.8) + 'px';
+        luz.style.top = (y - oh * 0.45) + 'px'; luz.style.height = (oh * 1.2) + 'px';
+        parede.appendChild(luz);
+      }
 
       var q = div('quadro q-' + e.nome);
+      q.setAttribute('data-id', r.it.v.item.id);
       q.style.left = x + 'px'; q.style.top = y + 'px';
       q.style.width = ow + 'px'; q.style.height = oh + 'px';
       q.style.padding = (d.b * s) + 'px';
@@ -843,8 +962,8 @@
       img.style.height = (d.h * s) + 'px';
       passe.appendChild(img);
       q.appendChild(passe);
-      if (d.rod && cfg.legenda !== 'nenhuma') {  // polaroid: legenda escrita à mão
-        var txt = textoLegenda([r.it.v.item], false);
+      if (d.rod) {  // polaroid: legenda escrita à mão (nome da foto ou local e data)
+        var txt = tituloDe(r.it.v.item) || textoLegenda([r.it.v.item], false);
         if (txt) {
           var w = div('q-escrito');
           w.textContent = txt.replace(/  ·  /g, ' · ');
@@ -855,12 +974,22 @@
         }
       }
       quadros.push(q);
+      if (d.etq) {  // etiqueta de museu com o nome da foto, logo abaixo do quadro
+        var et = div('etiqueta-museu');
+        et.textContent = tituloDe(r.it.v.item);
+        et.style.left = (x + ow / 2) + 'px';
+        et.style.top = (y + oh + d.etq * s * 0.22) + 'px';
+        et.style.maxWidth = Math.max(ow * 1.15, 120) + 'px';
+        et.style.fontSize = Math.max(11, Math.min(d.etq * s * 0.36, H * 0.022)) + 'px';
+        quadros.push(et);
+      }
     });
     quadros.forEach(function (q) { parede.appendChild(q); });
-    parede.appendChild(div('rodape-parede'));
-
-    var texto = textoLegenda(lista.map(function (v) { return v.item; }), true);
-    if (texto) { var placa = div('placa'); placa.textContent = texto; parede.appendChild(placa); }
+    if (!soPolaroids) {
+      parede.appendChild(div('rodape-parede'));
+      var texto = textoLegenda(lista.map(function (v) { return v.item; }), true);
+      if (texto) { var placa = div('placa'); placa.textContent = texto; parede.appendChild(placa); }
+    }
 
     camada.appendChild(parede);
     parede.zoomSuave = true;
@@ -972,7 +1101,7 @@
         atual = plano;
         falhasSeguidas = 0;
         esconder(aviso);
-        if (!pausado) esconder(selo);
+        if (pausado) mostrar(selo, '❚❚  Pausado'); else esconder(selo);
         agendar();
         preCarregar();
       });
@@ -1009,7 +1138,9 @@
 
   function agendar() {
     clearTimeout(timer);
-    if (!pausado && !menu.aberto && atual) timer = setTimeout(seguinte, duracao(atual) * 1000);
+    if (pausado || menu.aberto || escolhendo || !atual) return;
+    if (noite.ativa && cfg.noturno === 'apagar') return;  // tela preta: não troca nem baixa fotos
+    timer = setTimeout(seguinte, duracao(atual) * 1000);
   }
 
   function preCarregar() {
@@ -1037,20 +1168,27 @@
   }
 
   // ---------- Menu de ajustes ----------
-  var menu = { aberto: false, tela: 'ajustes', foco: 0, focoAlbum: 0, mudou: {}, ocioso: null, alerta: '' };
+  var menu = { aberto: false, tela: 'ajustes', foco: 0, focoSub: 0, mudou: {}, ocioso: null, alerta: '', confirmar: false };
+  var NOME_DA_TELA = { mosaico: 'mosaico', parede: 'parede', polaroids: 'tela' };
   var ITENS = [
     { chave: 'modo', rotulo: 'Modo' },
     { chave: 'tempo', rotulo: 'Tempo por foto' },
+    { chave: 'multiplicador', rotulo: function () { return 'Tempo de cada ' + NOME_DA_TELA[cfg.modo]; },
+      visivel: function () { return cfg.modo !== 'foto'; } },
     { chave: 'transicao', rotulo: 'Duração da transição' },
     { chave: 'efeito', rotulo: 'Efeito' },
-    { chave: 'enquadramento', rotulo: 'Enquadramento', so: 'foto' },
+    { chave: 'enquadramento', rotulo: 'Enquadramento', visivel: function () { return cfg.modo === 'foto'; } },
     { chave: 'ordem', rotulo: 'Ordem' },
-    { chave: 'legenda', rotulo: 'Legenda' },
-    { chave: 'albuns', rotulo: 'Álbuns', abre: true },
+    { chave: 'legenda', rotulo: 'Legenda', abre: 'legenda' },
+    { chave: 'noturno', rotulo: 'Modo noturno' },
+    { chave: 'horario', rotulo: 'Horário noturno', visivel: function () { return cfg.noturno !== 'desligado'; } },
+    { chave: 'albuns', rotulo: 'Álbuns', abre: 'albuns' },
+    { chave: 'ocultas', rotulo: 'Fotos ocultas', visivel: function () { return ocultas.length > 0; } },
     { chave: 'fechar', rotulo: 'Fechar', fecha: true }
   ];
 
-  function itensVisiveis() { return ITENS.filter(function (it) { return !it.so || it.so === cfg.modo; }); }
+  function itensVisiveis() { return ITENS.filter(function (it) { return !it.visivel || it.visivel(); }); }
+  function rotuloDe(it) { return typeof it.rotulo === 'function' ? it.rotulo() : it.rotulo; }
 
   function rotuloDoValor(chave) {
     if (chave === 'albuns') {
@@ -1060,6 +1198,17 @@
       if (!cfg.albuns) return 'Todos (' + albuns.length + ')';
       return cfg.albuns.length + ' de ' + albuns.length;
     }
+    if (chave === 'legenda') {
+      var partes = [];
+      if (cfg.legendaNome) partes.push('nome');
+      if (cfg.legendaLocal) partes.push('local');
+      if (cfg.legendaData) partes.push('data');
+      if (!partes.length) return 'Desligada';
+      var t = partes.length === 1 ? partes[0] : partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1];
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    if (chave === 'multiplicador') return cfg.multiplicador + '× (' + fmtTempo(cfg.tempo * cfg.multiplicador) + ')';
+    if (chave === 'ocultas') return ocultas.length + (ocultas.length === 1 ? ' foto' : ' fotos');
     if (chave === 'fechar') return '';
     var ops = OPCOES[chave];
     for (var i = 0; i < ops.length; i++) if (ops[i][0] === cfg[chave]) return ops[i][1];
@@ -1067,9 +1216,9 @@
   }
 
   function notaDoItem(chave) {
-    if (chave === 'modo' && (cfg.modo === 'mosaico' || cfg.modo === 'parede')) {
-      return 'Cada ' + (cfg.modo === 'mosaico' ? 'mosaico' : 'parede') + ' fica ' +
-        fmtTempo(cfg.tempo * MULTIPLICADOR_MOSAICO) + ' na tela (' + MULTIPLICADOR_MOSAICO + '× o tempo por foto)';
+    if (chave === 'horario') return 'Mexer no controle acende a tela por ' + MINUTOS_ACORDADO + ' minutos';
+    if (chave === 'ocultas') {
+      return menu.confirmar ? 'Clique de novo para voltar a mostrar todas' : 'Clique para voltar a mostrar essas fotos';
     }
     if (chave === 'albuns' && estadoAlbuns === 'v1') {
       return 'O script do Google respondeu como versão 1: publique a versão 2 para escolher álbuns';
@@ -1078,6 +1227,52 @@
       return 'Não consegui carregar os álbuns: ' + erroAlbuns + '. Clique para tentar de novo.';
     }
     return '';
+  }
+
+  // Telas de marcar (Álbuns e Legenda): linhas com caixinha e, no fim, "Voltar".
+  function linhasDaSubtela() {
+    var l = [];
+    if (menu.tela === 'albuns') {
+      l.push({ nome: 'Todos os álbuns', marcado: !cfg.albuns });
+      (albuns || []).forEach(function (a) {
+        l.push({ nome: a.nome, total: a.total, marcado: !cfg.albuns || cfg.albuns.indexOf(a.id) > -1 });
+      });
+    } else {
+      l.push({ nome: 'Nome da foto', marcado: cfg.legendaNome, chave: 'legendaNome',
+        nota: 'Aparece quando você dá um nome à foto no Drive. Nomes automáticos (IMG_1234, 20261104_100516…) ficam de fora.' });
+      l.push({ nome: 'Local', marcado: cfg.legendaLocal, chave: 'legendaLocal' });
+      l.push({ nome: 'Data', marcado: cfg.legendaData, chave: 'legendaData' });
+    }
+    l.push({ nome: 'Voltar', voltar: true });
+    return l;
+  }
+
+  function marcarNaSubtela(i) {
+    if (menu.tela === 'albuns') { alternarAlbum(i); return; }
+    var l = linhasDaSubtela()[i];
+    cfg[l.chave] = !cfg[l.chave];
+    menu.mudou.legenda = true;
+    salvar();
+  }
+
+  function abrirSubtela(it) {
+    if (it.abre === 'albuns') {
+      if (estadoAlbuns === 'ok') { menu.tela = 'albuns'; menu.focoSub = 0; }
+      else if (estadoAlbuns !== 'carregando') carregarAlbuns();
+    } else {
+      menu.tela = it.abre; menu.focoSub = 0;
+    }
+  }
+
+  function acionarItem(it, passo) {
+    if (it.chave === 'ocultas') {
+      if (!menu.confirmar) { menu.confirmar = true; return; }
+      ocultas = []; salvarOcultas(); menu.confirmar = false; menu.mudou.ocultas = true;
+      menu.foco = 0;
+      return;
+    }
+    if (it.abre) abrirSubtela(it);
+    else if (OPCOES[it.chave]) mudarValor(it.chave, passo);
   }
 
   // setas: 'ambas' (valor que muda com ◀ ▶ ou clicando ‹ ›), 'direita' (abre outra tela) ou nada.
@@ -1108,16 +1303,11 @@
     menuEl.innerHTML = '';
     var h = document.createElement('h2');
     var rodape = div('rodape');
-    if (menu.tela === 'albuns') {
-      h.textContent = 'Álbuns';
+    if (menu.tela !== 'ajustes') {
+      h.textContent = menu.tela === 'albuns' ? 'Álbuns' : 'Legenda';
       menuEl.appendChild(h);
-      var linhas = [{ nome: 'Todos os álbuns', marcado: !cfg.albuns }];
-      (albuns || []).forEach(function (a) {
-        linhas.push({ nome: a.nome, total: a.total, marcado: !cfg.albuns || cfg.albuns.indexOf(a.id) > -1 });
-      });
-      linhas.push({ nome: 'Voltar', voltar: true });
-      linhas.forEach(function (l, i) {
-        var el = div('item' + (i === menu.focoAlbum ? ' foco' : ''));
+      linhasDaSubtela().forEach(function (l, i) {
+        var el = div('item' + (i === menu.focoSub ? ' foco' : ''));
         el.setAttribute('data-i', i);
         var r = document.createElement('span'); r.className = 'rot';
         if (!l.voltar) { var cx = document.createElement('span'); cx.className = 'caixa' + (l.marcado ? ' marcada' : ''); r.appendChild(cx); }
@@ -1126,6 +1316,7 @@
         v.textContent = l.total ? l.total + (l.total === 1 ? ' foto' : ' fotos') : '';
         el.appendChild(r); el.appendChild(v);
         menuEl.appendChild(el);
+        if (l.nota) { var nn = div('nota'); nn.textContent = l.nota; menuEl.appendChild(nn); }
       });
       if (menu.alerta) { var n = div('nota alerta'); n.textContent = menu.alerta; menuEl.appendChild(n); }
       rodape.textContent = 'Clique para marcar ou desmarcar  ·  Voltar';
@@ -1137,7 +1328,7 @@
       var itens = itensVisiveis();
       if (menu.foco >= itens.length) menu.foco = itens.length - 1;
       itens.forEach(function (it, i) {
-        var el = linha(it.rotulo, rotuloDoValor(it.chave), i === menu.foco,
+        var el = linha(rotuloDe(it), rotuloDoValor(it.chave), i === menu.foco,
           OPCOES[it.chave] ? 'ambas' : (it.abre ? 'direita' : ''), i);
         if (it.chave === 'albuns' && estadoAlbuns !== 'ok') el.className += ' inativo';
         menuEl.appendChild(el);
@@ -1147,10 +1338,22 @@
       rodape.textContent = 'Clique numa linha (ou em ‹ ›) para mudar  ·  Fechar aplica';
     }
     menuEl.appendChild(rodape);
+    mostrarFoco();
+  }
+
+  // Menu com muitas linhas: rola para a linha em foco ficar visível.
+  function mostrarFoco() {
+    var f = menuEl.querySelector('.item.foco');
+    if (!f) return;
+    var r = f.getBoundingClientRect(), m = menuEl.getBoundingClientRect();
+    if (r.top < m.top + 10) menuEl.scrollTop -= (m.top + 10 - r.top);
+    else if (r.bottom > m.bottom - 10) menuEl.scrollTop += (r.bottom - m.bottom + 10);
   }
 
   function abrirMenu() {
-    menu.aberto = true; menu.tela = 'ajustes'; menu.foco = 0; menu.alerta = '';
+    if (escolhendo) cancelarEscolha();
+    menu.aberto = true; menu.tela = 'ajustes'; menu.foco = 0; menu.alerta = ''; menu.confirmar = false;
+    menuEl.scrollTop = 0;
     clearTimeout(timer);
     esconder(dica);
     esconderControles();
@@ -1176,6 +1379,8 @@
   function aplicarMudancas() {
     var m = menu.mudou;
     menu.mudou = {};
+    if (m.noturno || m.horario) verificarNoite();
+    if (m.ocultas) reconstruirOrdem(idDaTela());
     if (m.albuns) {
       mostrar(selo, 'Carregando álbuns…');
       atualizarLista().then(function () { if (fotos.length) recomecar(); }, function (e) {
@@ -1183,10 +1388,16 @@
         agendar();
       });
     } else if (m.ordem) {
+      mostrar(selo, 'Aplicando…');
       prepararOrdem();
       recomecar();
-    } else if (m.modo || m.efeito || m.enquadramento || m.legenda) {
+    } else if (m.modo || m.efeito || m.enquadramento || m.legenda || m.multiplicador) {
+      mostrar(selo, 'Aplicando…');
       seguinte();  // mostra o resultado na hora
+    } else if (m.tempo || m.transicao || m.noturno || m.horario || m.ocultas) {
+      mostrar(selo, 'Ajustes salvos');
+      setTimeout(function () { if (selo.textContent === 'Ajustes salvos') { if (pausado) mostrar(selo, '❚❚  Pausado'); else esconder(selo); } }, 1800);
+      agendar();
     } else {
       agendar();
     }
@@ -1228,34 +1439,36 @@
 
   var K = { cima: 38, baixo: 40, esquerda: 37, direita: 39, ok: 13, espaco: 32, esc: 27, voltar: 10009, m: 77 };
 
+  function voltarAosAjustes() {
+    var volta = menu.tela;
+    menu.tela = 'ajustes'; menu.alerta = '';
+    itensVisiveis().forEach(function (it, i) { if (it.abre === volta) menu.foco = i; });
+  }
+
   function teclaNoMenu(k) {
     lembrarOcioso();
-    if (menu.tela === 'albuns') {
-      var total = (albuns ? albuns.length : 0) + 2;
-      if (k === K.cima) menu.focoAlbum = (menu.focoAlbum - 1 + total) % total;
-      else if (k === K.baixo) menu.focoAlbum = (menu.focoAlbum + 1) % total;
+    if (menu.tela !== 'ajustes') {
+      var total = linhasDaSubtela().length;
+      if (k === K.cima) menu.focoSub = (menu.focoSub - 1 + total) % total;
+      else if (k === K.baixo) menu.focoSub = (menu.focoSub + 1) % total;
       else if (k === K.ok || k === K.espaco || k === K.direita) {
-        if (menu.focoAlbum === total - 1) { menu.tela = 'ajustes'; menu.alerta = ''; }
-        else alternarAlbum(menu.focoAlbum);
+        if (menu.focoSub === total - 1) voltarAosAjustes();
+        else marcarNaSubtela(menu.focoSub);
       } else if (k === K.esquerda || k === K.esc || k === K.voltar || k === K.m) {
-        menu.tela = 'ajustes'; menu.alerta = '';
+        voltarAosAjustes();
       }
       desenharMenu();
       return;
     }
     var itens = itensVisiveis();
     var it = itens[menu.foco];
+    if (k === K.cima || k === K.baixo) menu.confirmar = false;
     if (k === K.cima) menu.foco = (menu.foco - 1 + itens.length) % itens.length;
     else if (k === K.baixo) menu.foco = (menu.foco + 1) % itens.length;
     else if ((k === K.esquerda || k === K.direita) && OPCOES[it.chave]) mudarValor(it.chave, k === K.direita ? 1 : -1);
     else if (k === K.ok || k === K.espaco) {
       if (it.fecha) { fecharMenu(); return; }
-      if (it.abre) {
-        if (estadoAlbuns === 'ok') { menu.tela = 'albuns'; menu.focoAlbum = 0; }
-        else if (estadoAlbuns !== 'carregando') carregarAlbuns();
-      } else if (OPCOES[it.chave]) {
-        mudarValor(it.chave, 1);
-      }
+      acionarItem(it, 1);
     } else if (k === K.esc || k === K.voltar || k === K.m) { fecharMenu(); return; }
     desenharMenu();
   }
@@ -1278,21 +1491,18 @@
     if (i < 0) return;
     var botao = e.target.closest('[data-passo]');
     var passo = botao ? Number(botao.getAttribute('data-passo')) : 1;
-    if (menu.tela === 'albuns') {
-      menu.focoAlbum = i;
-      if (i === (albuns ? albuns.length : 0) + 1) { menu.tela = 'ajustes'; menu.alerta = ''; }
-      else alternarAlbum(i);
+    if (menu.tela !== 'ajustes') {
+      menu.focoSub = i;
+      if (i === linhasDaSubtela().length - 1) voltarAosAjustes();
+      else marcarNaSubtela(i);
       desenharMenu();
       return;
     }
     var it = itensVisiveis()[i];
+    if (i !== menu.foco) menu.confirmar = false;
     menu.foco = i;
     if (it.fecha) { fecharMenu(); return; }
-    if (it.abre) {
-      if (estadoAlbuns === 'ok') { menu.tela = 'albuns'; menu.focoAlbum = 0; }
-      else if (estadoAlbuns !== 'carregando') carregarAlbuns();
-    }
-    else if (OPCOES[it.chave]) mudarValor(it.chave, passo);
+    acionarItem(it, passo);
     desenharMenu();
   });
 
@@ -1300,7 +1510,7 @@
     lembrarOcioso();
     var i = itemDoEvento(e);
     if (i < 0) return;
-    if (menu.tela === 'albuns') { if (i === menu.focoAlbum) return; menu.focoAlbum = i; }
+    if (menu.tela !== 'ajustes') { if (i === menu.focoSub) return; menu.focoSub = i; }
     else { if (i === menu.foco) return; menu.foco = i; }
     var linhas = menuEl.querySelectorAll('.item');
     for (var j = 0; j < linhas.length; j++) {
@@ -1315,11 +1525,140 @@
     if (!b) return;
     var acao = b.getAttribute('data-acao');
     if (acao === 'ajustes') { abrirMenu(); return; }
+    if (acao === 'ocultar') { esconderControles(); pedirOcultar(); return; }
     if (acao === 'anterior') anterior();
     else if (acao === 'proxima') seguinte();
     else if (acao === 'pausa') alternarPausa();
     mostrarControles();
   });
+
+  // ---------- Ocultar foto ----------
+  // Uma foto: oculta a que está na tela. Várias fotos: o cursor escolhe qual.
+  var escolhendo = false, ultimaOcultada = null, tempoToast = null, acaoToast = null;
+
+  function mostrarToast(texto, botao, acao, ms) {
+    toastTexto.textContent = texto;
+    toastBotao.textContent = botao || '';
+    toastBotao.className = botao ? '' : 'vazio';
+    acaoToast = acao || null;
+    toast.className = 'mensagem on';
+    clearTimeout(tempoToast);
+    tempoToast = setTimeout(esconderToast, ms || 6000);
+  }
+  function esconderToast() {
+    clearTimeout(tempoToast);
+    toast.className = 'mensagem';
+    acaoToast = null;
+    if (escolhendo) cancelarEscolha();
+  }
+  toast.addEventListener('click', function (e) { e.stopPropagation(); });
+  toastBotao.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setTimeout(soltarFoco, 0);
+    var a = acaoToast;
+    esconderToast();
+    if (a) a();
+  });
+
+  function pedirOcultar() {
+    if (!atual || !atual.ids || !atual.ids.length) return;
+    if (!(atual.mosaico || atual.parede)) { ocultarFoto(atual.ids[0], null); return; }
+    escolhendo = true;
+    clearTimeout(timer);  // segura a tela enquanto escolhe
+    document.body.className = 'cursor escolhendo';
+    mostrarToast('Clique na foto que quer ocultar', 'Cancelar', null, 20000);
+  }
+
+  function cancelarEscolha() {
+    escolhendo = false;
+    document.body.className = '';
+    agendar();
+  }
+
+  function ocultarFoto(id, elemento) {
+    var visiveis = fotos.filter(function (f) { return !oculta(f.id); }).length;
+    escolhendo = false;
+    document.body.className = '';
+    if (visiveis <= 1 || oculta(id)) {
+      mostrarToast(oculta(id) ? 'Essa foto já está oculta' : 'Não dá para ocultar a última foto', '', null, 4000);
+      agendar();
+      return;
+    }
+    var idx = -1;
+    for (var i = 0; i < fotos.length; i++) if (fotos[i].id === id) idx = i;
+    var p = ordem.indexOf(idx);
+    ocultas.push(id);
+    salvarOcultas();
+    ultimaOcultada = { id: id, idx: idx, p: p, elemento: elemento };
+    if (p > -1) {
+      ordem.splice(p, 1);
+      if (atual) {
+        if (p < atual.inicio) atual.inicio--;
+        else if (p < atual.inicio + atual.n) atual.n = Math.max(0, atual.n - 1);
+        atual.seguinte = undefined;
+      }
+      historico = []; proximo = null;
+    }
+    mostrarToast('Foto ocultada', 'Desfazer', desfazerOcultar, 8000);
+    if (elemento) {
+      elemento.style.transition = 'opacity 0.6s ease';
+      elemento.style.opacity = 0;
+      agendar();
+    } else {
+      seguinte();  // uma foto: já passa para a próxima
+    }
+  }
+
+  function desfazerOcultar() {
+    var u = ultimaOcultada;
+    if (!u) return;
+    ultimaOcultada = null;
+    var k = ocultas.indexOf(u.id);
+    if (k > -1) ocultas.splice(k, 1);
+    salvarOcultas();
+    if (u.p > -1 && u.idx > -1 && ordem.indexOf(u.idx) < 0) {
+      var p = Math.min(u.p, ordem.length);
+      ordem.splice(p, 0, u.idx);
+      historico = []; proximo = null;
+      if (atual) { if (atual.inicio >= p && !u.elemento) atual.inicio++; atual.seguinte = undefined; }
+      if (!u.elemento) { irPara(p, false); return; }  // uma foto: mostra de novo
+    }
+    if (u.elemento) u.elemento.style.opacity = 1;
+    agendar();
+  }
+
+  // ---------- Modo noturno ----------
+  var noite = { ativa: false, acordadoAte: 0 };
+
+  function dentroDoHorario(agora) {
+    var p = cfg.horario.split('-'), ini = Number(p[0]), fim = Number(p[1]);
+    var h = agora.getHours() + agora.getMinutes() / 60;
+    return ini > fim ? (h >= ini || h < fim) : (h >= ini && h < fim);
+  }
+
+  function verificarNoite(agora) {
+    agora = agora || new Date();
+    var deve = cfg.noturno !== 'desligado' && dentroDoHorario(agora) && agora.getTime() >= noite.acordadoAte;
+    var classe = deve ? 'on ' + cfg.noturno : '';
+    if (deve === noite.ativa && noiteEl.className === classe) return deve;
+    var estavaApagada = noite.ativa && noiteEl.className.indexOf('apagar') > -1;
+    noite.ativa = deve;
+    noiteEl.className = classe;
+    if (deve && cfg.noturno === 'apagar') clearTimeout(timer);
+    else if (estavaApagada) seguinte();  // fim da noite: volta a passar fotos
+    else agendar();
+    return deve;
+  }
+
+  // Mexer no controle durante a noite acende a tela por alguns minutos.
+  function acordar() {
+    if (!noite.ativa) return false;
+    noite.acordadoAte = Date.now() + MINUTOS_ACORDADO * 60000;
+    verificarNoite();
+    mostrar(selo, 'Modo noturno: tela acesa por ' + MINUTOS_ACORDADO + ' minutos');
+    setTimeout(function () { if (selo.textContent.indexOf('Modo noturno') === 0) esconder(selo); }, 3000);
+    return true;
+  }
 
   var tempoControles = null;
   function mostrarControles() {
@@ -1345,6 +1684,8 @@
     var agora = Date.now();
     if (agora - ultimoMovimento < 200) return;
     ultimoMovimento = agora;
+    if (acordar()) return;
+    if (escolhendo) return;
     if (menu.aberto) { document.body.className = 'cursor'; lembrarOcioso(); }
     else mostrarControles();
   });
@@ -1354,7 +1695,8 @@
     proxima: [K.direita, 417],                 // ▶, avançar
     anterior: [K.esquerda, 412],               // ◀, voltar
     pausa: [K.ok, K.espaco, 415, 19, 10252],   // OK, play, pause, play/pause
-    menu: [K.cima, K.baixo, K.m]               // ▲ ▼ abrem os ajustes
+    menu: [K.cima, K.baixo, K.m],              // ▲ ▼ abrem os ajustes
+    ocultar: [46, 403]                         // Delete (computador), botão vermelho (app da TV)
   };
 
   document.addEventListener('keydown', function (e) {
@@ -1363,6 +1705,8 @@
     telaCheia();
     // Enter ou espaço num botão em foco: deixa o clique do botão agir sozinho.
     if ((k === K.ok || k === K.espaco) && e.target && e.target.tagName === 'BUTTON') return;
+    if (acordar()) { e.preventDefault(); return; }
+    if (escolhendo && (k === K.esc || k === K.voltar)) { esconderToast(); e.preventDefault(); return; }
     if (menu.aberto) {
       if ([K.cima, K.baixo, K.esquerda, K.direita, K.ok, K.espaco, K.esc, K.voltar, K.m].indexOf(k) > -1) {
         e.preventDefault();
@@ -1374,14 +1718,23 @@
     else if (TECLAS.anterior.indexOf(k) > -1) anterior();
     else if (TECLAS.pausa.indexOf(k) > -1) alternarPausa();
     else if (TECLAS.menu.indexOf(k) > -1) abrirMenu();
-    else if (k === K.voltar && window.tizen) {
+    else if (TECLAS.ocultar.indexOf(k) > -1) {
+      if (atual && (atual.mosaico || atual.parede)) mostrarToast('Use o cursor e o botão "Ocultar foto" para escolher qual', '', null, 5000);
+      else pedirOcultar();
+    } else if (k === K.voltar && window.tizen) {
       try { tizen.application.getCurrentApplication().exit(); } catch (err) {}
     } else return;
     e.preventDefault();
   });
   // Clique fora do menu e dos botões: fecha o menu, ou mostra/esconde os botões.
-  document.addEventListener('click', function () {
+  document.addEventListener('click', function (e) {
     telaCheia();
+    if (escolhendo) {
+      var alvo = e.target && e.target.closest ? e.target.closest('[data-id]') : null;
+      if (alvo) ocultarFoto(alvo.getAttribute('data-id'), alvo);
+      return;
+    }
+    if (acordar()) return;
     if (menu.aberto) { fecharMenu(); return; }
     if (controles.className === 'on') esconderControles();
     else mostrarControles();
@@ -1389,7 +1742,7 @@
 
   function registrarTeclasDaTV() {
     try {
-      ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaFastForward', 'MediaRewind'].forEach(function (n) {
+      ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaFastForward', 'MediaRewind', 'ColorF0Red'].forEach(function (n) {
         tizen.tvinputdevice.registerKey(n);
       });
     } catch (e) {}
@@ -1477,11 +1830,15 @@
     modelos: MODELOS,
     versao: VERSAO,
     verificarVersao: verificarVersao,
+    verificarNoite: function (ms) { return verificarNoite(ms ? new Date(ms) : new Date()); },
+    nomeVisivel: nomeVisivel,
+    ocultas: function () { return ocultas.slice(); },
     ajustes: function () { return copiar(cfg); },
     estado: function () {
-      var a = atual ? { inicio: atual.inicio, n: atual.n, modo: atual.modo, mosaico: !!atual.mosaico, ids: atual.ids } : null;
+      var a = atual ? { inicio: atual.inicio, n: atual.n, modo: atual.modo, mosaico: !!atual.mosaico, parede: !!atual.parede, ids: atual.ids } : null;
       return { fotos: fotos.length, atual: a, albuns: albuns, estadoAlbuns: estadoAlbuns,
-        menu: menu.aberto ? menu.tela : null, pausado: pausado, script: URL_DO_SCRIPT || (noAppsScript ? 'apps-script' : '') };
+        menu: menu.aberto ? menu.tela : null, pausado: pausado, escolhendo: escolhendo, noite: noite.ativa,
+        ordem: ordem.length, script: URL_DO_SCRIPT || (noAppsScript ? 'apps-script' : '') };
     }
   };
 
@@ -1499,6 +1856,8 @@
       atualizarLista().catch(function () {});
     }, MINUTOS_ATUALIZAR_LISTA * 60000);
     setInterval(verificarVersao, MINUTOS_VERIFICAR_VERSAO * 60000);
+    verificarNoite();
+    setInterval(function () { verificarNoite(); }, 30000);
   });
 })();
 </script>
