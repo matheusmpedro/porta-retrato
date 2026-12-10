@@ -6,8 +6,9 @@ Slideshow das fotos de viagem na TV Samsung da sala, a partir de pastas do Googl
 
 | Arquivo | O que é |
 |---|---|
-| `index.html` | Player publicado (a TV usa este) |
-| `v2/index.html` | V2 em teste, até ser aprovada |
+| `index.html` | Player V2 (a TV usa este) |
+| `v2/index.html` | Cópia da V2 (o link de teste continua funcionando) |
+| `v1/index.html` | Versão anterior, de reserva |
 | `apps-script/Code.gs` | Script do Google (V2) |
 
 ---
@@ -30,10 +31,14 @@ Slideshow das fotos de viagem na TV Samsung da sala, a partir de pastas do Googl
    O registro deve listar seus álbuns e terminar com **"Tudo certo"**.
 2. Clique em **Implantar › Gerenciar implantações**, no lápis, em **Versão: Nova versão** e em **Implantar**. O endereço do script continua o mesmo.
 
-### 4. Abra a V2
-- Teste no computador: `https://matheusmpedro.github.io/porta-retrato/v2/?s=ID_DA_IMPLANTACAO`. O ID da implantação é o mesmo do link que a TV já usa.
+### 4. Abra
+- O endereço de sempre já abre a V2: `https://matheusmpedro.github.io/porta-retrato/?s=ID_DA_IMPLANTACAO`.
 - No teclado do computador, as setas e o Enter fazem o papel do controle remoto, e o Esc fecha o menu.
-- Na TV, crie um tinyurl para esse endereço. Quando a V2 for aprovada, ela passa para o endereço principal, e o link de sempre volta a valer.
+
+## Álbuns novos
+1. Dentro da pasta-mãe, clique em **Novo › Pasta**. O nome da pasta é o nome do álbum no menu.
+2. Coloque as fotos: no Google Fotos, **⋮ › Baixar tudo**, descompacte e arraste para a pasta. Pelo celular Android: selecione as fotos e toque em **Compartilhar › Drive**.
+3. O álbum aparece no menu em até 10 minutos quando você recarregar a página, ou na hora se rodar `testar` antes. Só contam as fotos direto na pasta, e pastas vazias não aparecem.
 
 ---
 
